@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Escáner Multitemporal Binance Pro</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #131822;
+      --card-border: #1e2636;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #00d084;
+      --green-bg: rgba(0, 208, 132, 0.14);
+      --red: #ff4d6d;
+      --red-bg: rgba(255, 77, 109, 0.14);
+      --yellow: #f5b700;
+      --yellow-bg: rgba(245, 183, 0, 0.14);
+      --blue: #3b82f6;
+      --accent: #00d084;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; -webkit-tap-highlight-color: transparent; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(11, 14, 20, 0.94); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--green-bg); border: 1px solid var(--green);
+      display: grid; place-items: center; color: var(--green); font-weight: 800; font-size: 16px;
+    }
+    .brand h1 { font-size: 14px; font-weight: 800; letter-spacing: 0.4px; }
+    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 5px; }
+    .sub-status { font-size: 11px; color: var(--muted); }
+
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .icon-btn {
+      background: var(--card); border: 1px solid var(--card-border); color: var(--text);
+      padding: 7px 10px; border-radius: 9px; font-size: 13px; cursor: pointer;
+    }
+    .icon-btn.active { border-color: var(--yellow); color: var(--yellow); }
+    .install-btn {
+      background: var(--green); color: #051b11; border: none; font-weight: 700;
+      padding: 7px 12px; border-radius: 9px; font-size: 12px; cursor: pointer; display: none;
+    }
+
+    main { max-width: 900px; margin: 0 auto; padding: 14px 16px; }
+
+    /* Selector de activos */
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      background: var(--card); border: 1px solid var(--card-border); color: var(--muted);
+      padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+
+    .symbol-bar {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
+      padding: 12px 14px; margin: 8px 0 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .symbol-input-wrap { display: flex; align-items: center; gap: 8px; }
+    .symbol-input {
+      background: transparent; border: none; color: var(--text); font-size: 18px; font-weight: 800;
+      width: 130px; text-transform: uppercase; outline: none;
+    }
+    .price-box { text-align: right; }
+    .live-price { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .live-sub { font-size: 11px; color: var(--muted); }
+
+    /* Secciones / Vistas */
+    .view { display: none; }
+    .view.active { display: block; }
+    .section-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+
+    /* Tarjetas de Estrategia */
+    .cards-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .cards-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .strat-card {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 16px;
+      padding: 15px; transition: border-color 0.2s;
+    }
+    .strat-card.hot { border-color: var(--green); box-shadow: 0 0 20px rgba(0, 208, 132, 0.12); }
+    .strat-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .strat-name { font-size: 17px; font-weight: 800; }
+    .strat-tfs { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .prob-num { font-size: 22px; font-weight: 900; text-align: right; line-height: 1; }
+    .prob-lbl { font-size: 10px; color: var(--muted); text-align: right; margin-top: 3px; }
+
+    .bar-bg { height: 7px; background: #1c2333; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease, background 0.3s; }
+
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+    .m-box { background: rgba(255,255,255,0.02); border-radius: 8px; padding: 7px; }
+    .m-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .m-val { font-size: 12px; font-weight: 800; margin-top: 3px; }
+
+    .strat-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge {
+      padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px;
+    }
+    .badge.buy { background: var(--green-bg); color: var(--green); border: 1px solid rgba(0,208,132,0.3); }
+    .badge.sell { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,77,109,0.3); }
+    .badge.wait { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(245,183,0,0.3); }
+    .badge.block { background: rgba(139,148,158,0.12); color: var(--muted); border: 1px solid rgba(139,148,158,0.25); }
+
+    .link-btn { background: none; border: none; color: var(--blue); font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    /* Gráfico Canvas */
+    .chart-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 14px; }
+    .chart-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    canvas { width: 100%; height: 320px; display: block; border-radius: 10px; background: #090c12; }
+    .levels-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .lvl-item { background: #0e131d; border: 1px solid var(--card-border); border-radius: 10px; padding: 8px 10px; }
+    .lvl-item span { display: block; font-size: 10px; color: var(--muted); }
+    .lvl-item strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    /* Calculadora de Riesgo */
+    .calc-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 16px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%; background: #0b0e14; border: 1px solid var(--card-border); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; font-size: 15px; font-weight: 700; outline: none;
+    }
+    .result-banner {
+      background: var(--green-bg); border: 1px solid rgba(0, 208, 132, 0.35); border-radius: 12px;
+      padding: 14px; text-align: center; margin-bottom: 12px;
+    }
+    .result-banner span { font-size: 11px; color: var(--green); text-transform: uppercase; font-weight: 700; }
+    .result-banner h2 { font-size: 28px; color: var(--green); margin-top: 4px; }
+    .primary-btn {
+      width: 100%; background: var(--green); color: #051b11; border: none; padding: 12px;
+      border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+
+    /* Bitácora */
+    .log-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .log-item {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
+      padding: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+    }
+
+    /* Navegación Inferior Móvil */
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: rgba(11, 14, 20, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--card-border);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0 12px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+      align-items: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--green); }
+    .nav-btn span.ico { font-size: 18px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">📈</div>
+    <div>
+      <h1>ESCÁNER MULTITEMPORAL</h1>
+      <div class="sub-status"><span class="status-dot" id="connDot"></span><span id="connText">Conectando Binance...</span></div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn active" id="soundBtn" title="Alerta Sonora">🔔</button>
+    <button class="icon-btn" id="refreshBtn" title="Actualizar Ahora">↻</button>
+    <button class="install-btn" id="installBtn">📲 Instalar</button>
+  </div>
+</header>
+
+<main>
+  <!-- Chips rápidos -->
+  <div class="chips" id="symbolChips">
+    <button class="chip active" data-sym="BTCUSDT">BTC</button>
+    <button class="chip" data-sym="ETHUSDT">ETH</button>
+    <button class="chip" data-sym="SOLUSDT">SOL</button>
+    <button class="chip" data-sym="PAXGUSDT">ORO (PAXG)</button>
+    <button class="chip" data-sym="EURUSDT">EUR/USD</button>
+    <button class="chip" data-sym="BNBUSDT">BNB</button>
+  </div>
+
+  <!-- Barra de activo y precio -->
+  <div class="symbol-bar">
+    <div class="symbol-input-wrap">
+      <input id="symbolInput" class="symbol-input" value="BTCUSDT" maxlength="14" />
+      <span style="color: var(--yellow);">★</span>
+    </div>
+    <div class="price-box">
+      <div class="live-price" id="livePrice">--.--</div>
+      <div class="live-sub" id="lastUpdate">Actualizando...</div>
+    </div>
+  </div>
+
+  <!-- VISTA 1: ESCÁNER COMPARATIVO -->
+  <section class="view active" id="view-scanner">
+    <div class="section-title">📡 Escáner Comparativo Multitemporal</div>
+    <div class="cards-grid" id="cardsContainer"></div>
+  </section>
+
+  <!-- VISTA 2: GRÁFICO TÉCNICO -->
+  <section class="view" id="view-chart">
+    <div class="chart-card">
+      <div class="chart-controls">
+        <div class="section-title" style="margin:0;">📊 Gráfico de Ejecución + EMA 50</div>
+        <select id="chartStyleSelect" class="icon-btn">
+          <option value="scalping">Scalping (1M + EMA 50)</option>
+          <option value="day" selected>Day Trading (5M + EMA 50)</option>
+          <option value="swing">Swing Trading (1H + EMA 50)</option>
+        </select>
+      </div>
+      <canvas id="priceCanvas"></canvas>
+      <div class="levels-grid" id="chartLevels"></div>
+    </div>
+  </section>
+
+  <!-- VISTA 3: CALCULADORA DE RIESGO -->
+  <section class="view" id="view-risk">
+    <div class="calc-card">
+      <div class="section-title">🧮 Calculadora de Posición (Regla 3)</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Riesgo fijo por operación (USD)</label>
+          <input type="number" id="riskUsd" value="10" step="1" min="1" />
+        </div>
+        <div class="field">
+          <label>Distancia al Stop Loss (%)</label>
+          <input type="number" id="slPct" value="0.94" step="0.01" min="0.01" />
+        </div>
+      </div>
+      <div class="result-banner">
+        <span>Capital necesario para la posición</span>
+        <h2 id="capitalResult">$1,063.83 USD</h2>
+      </div>
+      <button class="primary-btn" id="saveLogBtn">💾 Guardar Setup en Bitácora</button>
+    </div>
+  </section>
+
+  <!-- VISTA 4: BITÁCORA -->
+  <section class="view" id="view-log">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="section-title" style="margin:0;">📒 Bitácora de Setups</div>
+      <button class="icon-btn" id="exportCsvBtn">⬇ CSV</button>
+    </div>
+    <div class="log-list" id="logList"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="scanner"><span class="ico">📡</span>Escáner</button>
+  <button class="nav-btn" data-tab="chart"><span class="ico">📊</span>Gráfico</button>
+  <button class="nav-btn" data-tab="risk"><span class="ico">🧮</span>Riesgo</button>
+  <button class="nav-btn" data-tab="log"><span class="ico">📒</span>Bitácora</button>
+</nav>
+
+<script>
+  // --- PWA DINÁMICA (Manifest + Service Worker) ---
+  (function initPWA() {
+    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0b0e14"/><path d="M36 132 L78 90 L108 114 L156 56" stroke="#00d084" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="156" cy="56" r="10" fill="#00d084"/></svg>`;
+    const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
+    const manifest = {
+      name: "Escáner Multitemporal Binance Pro",
+      short_name: "Escáner Pro",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0b0e14",
+      theme_color: "#0b0e14",
+      icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+    };
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/json" }));
+    document.head.appendChild(link);
+
+    if ("serviceWorker" in navigator) {
+      const swCode = `self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));`;
+      navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }))).catch(() => {});
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById("installBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = "inline-block";
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      installBtn.style.display = "none";
+    });
+  })();
+
+  // --- ESTADO GLOBAL ---
+  const ENDPOINTS = ["https://api.binance.com/api/v3", "https://data-api.binance.vision/api/v3"];
+  const STRATEGIES = [
+    { id: "scalping", name: "Scalping", high: "1h", mid: "5m", low: "1m" },
+    { id: "day", name: "Day Trading", high: "1d", mid: "1h", low: "5m" },
+    { id: "swing", name: "Swing Trading", high: "1w", mid: "1d", low: "1h" }
+  ];
+
+  let currentSymbol = "BTCUSDT";
+  let klinesCache = {};
+  let latestResults = {};
+  let soundEnabled = true;
+  let lastAlertTime = 0;
+
+  // --- AUDIO ALERTA ---
+  function playBeep() {
+    if (!soundEnabled || Date.now() - lastAlertTime < 20000) return;
+    lastAlertTime = Date.now();
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+    } catch (_) {}
+  }
+
+  // --- FETCH BINANCE ---
+  async function fetchKlines(symbol, interval, limit = 100) {
+    for (const base of ENDPOINTS) {
+      try {
+        const res = await fetch(`${base}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        return data.map(k => ({
+          time: k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4]
+        }));
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function calcEMA(closes, period = 50) {
+    if (closes.length < period) return [];
+    const k = 2 / (period + 1);
+    const ema = [closes.slice(0, period).reduce((a, b) => a + b, 0) / period];
+    for (let i = period; i < closes.length; i++) {
+      ema.push(closes[i] * k + ema[ema.length - 1] * (1 - k));
+    }
+    return ema;
+  }
+
+  // --- MOTOR DE LAS 4 REGLAS ---
+  function evaluateStrategy(st) {
+    const kH = klinesCache[st.high], kM = klinesCache[st.mid], kL = klinesCache[st.low];
+    if (!kH || !kM || !kL) return null;
+
+    // Regla 1: Dirección en temporalidad mayor
+    const rec = kH.slice(-30);
+    const half = Math.floor(rec.length / 2);
+    const h1 = Math.max(...rec.slice(0, half).map(c => c.high));
+    const l1 = Math.min(...rec.slice(0, half).map(c => c.low));
+    const h2 = Math.max(...rec.slice(half).map(c => c.high));
+    const l2 = Math.min(...rec.slice(half).map(c => c.low));
+    const lastH = rec[rec.length - 1].close;
+    const rangePct = ((Math.max(h1, h2) - Math.min(l1, l2)) / lastH) * 100;
+
+    let direction = "RANGO";
+    if (rangePct >= 0.35) {
+      if (h2 > h1 && l2 > l1) direction = "ALCISTA";
+      else if (h2 < h1 && l2 < l1) direction = "BAJISTA";
+    }
+
+    // Regla 2: Fibonacci en temporalidad intermedia
+    const winM = kM.slice(-40);
+    const swH = Math.max(...winM.map(c => c.high));
+    const swL = Math.min(...winM.map(c => c.low));
+    const curM = winM[winM.length - 1].close;
+    const imp = swH - swL || 1;
+    const fiboPct = direction === "BAJISTA" ? ((curM - swL) / imp) * 100 : ((swH - curM) / imp) * 100;
+    const fiboOk = fiboPct >= 35 && fiboPct <= 65;
+
+    // Regla 4: EMA 50 en temporalidad menor
+    const closesL = kL.map(c => c.close);
+    const ema50 = calcEMA(closesL, 50);
+    const lastClose = closesL[closesL.length - 1];
+    const lastEma = ema50[ema50.length - 1] || lastClose;
+    const emaOk = (direction === "ALCISTA" && lastClose > lastEma) || (direction === "BAJISTA" && lastClose < lastEma);
+
+    let prob = 0;
+    if (direction !== "RANGO") prob += 35;
+    if (fiboOk) prob += 35;
+    else if (fiboPct >= 25 && fiboPct <= 75) prob += 20;
+    if (emaOk) prob += 30;
+    if (direction === "RANGO") prob = Math.min(prob, 20);
+
+    // Niveles estructurales
+    const entry = lastClose;
+    const stopLoss = direction === "BAJISTA"
+      ? Math.max(...kL.slice(-10).map(c => c.high)) * 1.001
+      : Math.min(...kL.slice(-10).map(c => c.low)) * 0.999;
+    const takeProfit = direction === "BAJISTA" ? swL : swH;
+    const slPct = Math.abs((entry - stopLoss) / entry) * 100;
+
+    return {
+      ...st, direction, fiboPct: fiboPct.toFixed(1), fiboOk, emaOk, prob,
+      entry, stopLoss, takeProfit, slPct: slPct.toFixed(2), emaSeries: ema50
+    };
+  }
+
+  // --- RENDERIZADO ---
+  function renderCards() {
+    const container = document.getElementById("cardsContainer");
+    container.innerHTML = "";
+
+    STRATEGIES.forEach(st => {
+      const res = evaluateStrategy(st);
+      if (!res) return;
+      latestResults[st.id] = res;
+
+      if (res.prob >= 80) playBeep();
+
+      let badgeClass = "wait", badgeText = "ESPERAR CONFIRMACIÓN";
+      if (res.direction === "RANGO") { badgeClass = "block"; badgeText = "NO OPERAR (RANGO)"; }
+      else if (res.prob >= 80 && res.direction === "ALCISTA") { badgeClass = "buy"; badgeText = "INGRESAR COMPRA"; }
+      else if (res.prob >= 80 && res.direction === "BAJISTA") { badgeClass = "sell"; badgeText = "INGRESAR VENTA"; }
+
+      const barColor = res.prob >= 80 ? "var(--green)" : res.prob >= 50 ? "var(--yellow)" : "var(--red)";
+      const dirColor = res.direction === "ALCISTA" ? "var(--green)" : res.direction === "BAJISTA" ? "var(--red)" : "var(--muted)";
+
+      const card = document.createElement("div");
+      card.className = `strat-card ${res.prob >= 80 ? "hot" : ""}`;
+      card.innerHTML = `
+        <div class="strat-head">
+          <div>
+            <div class="strat-name">${res.name}</div>
+            <div class="strat-tfs">${res.high.toUpperCase()} → ${res.mid.toUpperCase()} → ${res.low.toUpperCase()}</div>
+          </div>
+          <div>
+            <div class="prob-num" style="color:${barColor}">${res.prob}%</div>
+            <div class="prob-lbl">Probabilidad</div>
+          </div>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${res.prob}%; background:${barColor};"></div></div>
+        <div class="metrics">
+          <div class="m-box"><div class="m-lbl">Dirección</div><div class="m-val" style="color:${dirColor}">${res.direction}</div></div>
+          <div class="m-box"><div class="m-lbl">Fibo (${res.mid.toUpperCase()})</div><div class="m-val" style="color:${res.fiboOk ? 'var(--green)' : 'var(--text)'}">${res.fiboPct}%</div></div>
+          <div class="m-box"><div class="m-lbl">EMA 50 (${res.low.toUpperCase()})</div><div class="m-val" style="color:${res.emaOk ? 'var(--green)' : 'var(--yellow)'}">${res.emaOk ? 'Confirmada' : 'Esperando'}</div></div>
+        </div>
+        <div class="strat-foot">
+          <span class="badge ${badgeClass}">${badgeText}</span>
+          <button class="link-btn" onclick="openChartFor('${res.id}')">Ver gráfico →</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function openChartFor(styleId) {
+    document.getElementById("chartStyleSelect").value = styleId;
+    switchTab("chart");
+    drawChart();
+  }
+
+  function drawChart() {
+    const styleId = document.getElementById("chartStyleSelect").value;
+    const res = latestResults[styleId];
+    if (!res) return;
+
+    // Sincronizar SL% con calculadora
+    document.getElementById("slPct").value = res.slPct;
+    updateRiskCalc();
+
+    document.getElementById("chartLevels").innerHTML = `
+      <div class="lvl-item"><span>Entrada</span><strong>${res.entry.toFixed(4)}</strong></div>
+      <div class="lvl-item"><span>Stop Loss (-${res.slPct}%)</span><strong style="color:var(--red)">${res.stopLoss.toFixed(4)}</strong></div>
+      <div class="lvl-item"><span>Take Profit</span><strong style="color:var(--green)">${res.takeProfit.toFixed(4)}</strong></div>
+    `;
+
+    const candles = (klinesCache[res.low] || []).slice(-45);
+    if (!candles.length) return;
+
+    const canvas = document.getElementById("priceCanvas");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const highs = candles.map(c => c.high);
+    const lows = candles.map(c => c.low);
+    const maxP = Math.max(...highs), minP = Math.min(...lows);
+    const pad = (maxP - minP) * 0.12 || 1;
+    const topP = maxP + pad, botP = minP - pad;
+    const toY = p => H - ((p - botP) / (topP - botP)) * H;
+
+    const step = W / candles.length;
+    candles.forEach((c, i) => {
+      const x = i * step + step * 0.5;
+      const isUp = c.close >= c.open;
+      ctx.strokeStyle = isUp ? "#00d084" : "#ff4d6d";
+      ctx.fillStyle = isUp ? "#00d084" : "#ff4d6d";
+      ctx.beginPath();
+      ctx.moveTo(x, toY(c.high));
+      ctx.lineTo(x, toY(c.low));
+      ctx.stroke();
+
+      const yOpen = toY(c.open), yClose = toY(c.close);
+      ctx.fillRect(x - step * 0.28, Math.min(yOpen, yClose), step * 0.56, Math.max(Math.abs(yClose - yOpen), 2));
+    });
+
+    // Curva EMA 50
+    const emaSlice = res.emaSeries.slice(-candles.length);
+    if (emaSlice.length > 1) {
+      ctx.strokeStyle = "#f5b700";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      emaSlice.forEach((val, i) => {
+        const x = (candles.length - emaSlice.length + i) * step + step * 0.5;
+        if (i === 0) ctx.moveTo(x, toY(val));
+        else ctx.lineTo(x, toY(val));
+      });
+      ctx.stroke();
+    }
+  }
+
+  // --- CALCULADORA Y BITÁCORA ---
+  function updateRiskCalc() {
+    const risk = parseFloat(document.getElementById("riskUsd").value) || 0;
+    const sl = parseFloat(document.getElementById("slPct").value) || 0;
+    const cap = sl > 0 ? (risk / sl) * 100 : 0;
+    document.getElementById("capitalResult").textContent = `$${cap.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+  }
+
+  function renderLogs() {
+    const logs = JSON.parse(localStorage.getItem("scanner_logs") || "[]");
+    const list = document.getElementById("logList");
+    if (!logs.length) {
+      list.innerHTML = `<div style="color:var(--muted); font-size:13px; text-align:center; padding:24px;">Aún no guardaste ningún setup.</div>`;
+      return;
+    }
+    list.innerHTML = logs.map(l => `
+      <div class="log-item">
+        <div>
+          <strong>${l.symbol} · ${l.style}</strong>
+          <div style="color:var(--muted); margin-top:2px;">${l.date} · SL ${l.slPct}%</div>
+        </div>
+        <div style="text-align:right;">
+          <strong style="color:var(--green)">$${l.capital}</strong>
+          <div style="color:var(--muted); font-size:11px;">Riesgo $${l.risk}</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // --- CICLO DE ACTUALIZACIÓN ---
+  async function syncMarket() {
+    const intervals = ["1w", "1d", "1h", "5m", "1m"];
+    const results = await Promise.all(intervals.map(tf => fetchKlines(currentSymbol, tf, 100)));
+
+    if (!results[3]) {
+      document.getElementById("connDot").style.background = "var(--red)";
+      document.getElementById("connText").textContent = "Sin conexión Binance";
+      return;
+    }
+
+    intervals.forEach((tf, idx) => { if (results[idx]) klinesCache[tf] = results[idx]; });
+    const latestPrice = klinesCache["1m"][klinesCache["1m"].length - 1].close;
+
+    document.getElementById("connDot").style.background = "var(--green)";
+    document.getElementById("connText").textContent = "Binance Live";
+    document.getElementById("livePrice").textContent = `$${latestPrice.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+    document.getElementById("lastUpdate").textContent = `Actualizado ${new Date().toLocaleTimeString()}`;
+
+    renderCards();
+    if (document.getElementById("view-chart").classList.contains("active")) drawChart();
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(`view-${tabId}`).classList.add("active");
+    document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add("active");
+    if (tabId === "chart") drawChart();
+    if (tabId === "log") renderLogs();
+  }
+
+  // Eventos UI
+  document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      currentSymbol = chip.dataset.sym;
+      document.getElementById("symbolInput").value = currentSymbol;
+      syncMarket();
+    });
+  });
+
+  document.getElementById("symbolInput").addEventListener("change", (e) => {
+    const clean = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (clean) { currentSymbol = clean; e.target.value = clean; syncMarket(); }
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", syncMarket);
+  document.getElementById("soundBtn").addEventListener("click", (e) => {
+    soundEnabled = !soundEnabled;
+    e.target.classList.toggle("active", soundEnabled);
+    e.target.textContent = soundEnabled ? "🔔" : "🔕";
+  });
+
+  document.getElementById("chartStyleSelect").addEventListener("change", drawChart);
+  document.getElementById("riskUsd").addEventListener("input", updateRiskCalc);
+  document.getElementById("slPct").addEventListener("input", updateRiskCalc);
+
+  document.getElementById("saveLogBtn").addEventListener("click", () => {
+    const logs = JSON.parse(localStorage.getItem("scanner_logs") || "[]");
+    const styleId = document.getElementById("chartStyleSelect").value;
+    logs.unshift({
+      symbol: currentSymbol,
+      style: styleId.toUpperCase(),
+      date: new Date().toLocaleString(),
+      slPct: document.getElementById("slPct").value,
+      risk: document.getElementById("riskUsd").value,
+      capital: document.getElementById("capitalResult").textContent
+    });
+    localStorage.setItem("scanner_logs", JSON.stringify(logs));
+    switchTab("log");
+  });
+
+  document.getElementById("exportCsvBtn").addEventListener("click", () => {
+    const logs = JSON.parse(localStorage.getItem("scanner_logs") || "[]");
+    const csv = "Activo,Estilo,Fecha,SL%,RiesgoUSD,Capital\n" + logs.map(l => `${l.symbol},${l.style},"${l.date}",${l.slPct},${l.risk},"${l.capital}"`).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "bitacora_trading.csv";
+    a.click();
+  });
+
+  syncMarket();
+  setInterval(syncMarket, 12000);
+</script>
+</body>
+</html>
