@@ -48,7 +48,7 @@
       background: var(--card); border: 1px solid var(--card-border); color: var(--text);
       padding: 7px 10px; border-radius: 9px; font-size: 13px; cursor: pointer;
     }
-    .icon-btn.active { border-color: var(--yellow); color: var(--yellow); }
+    .icon-btn.active { border-color: var(--green); color: var(--green); background: var(--green-bg); }
     .install-btn {
       background: var(--green); color: #051b11; border: none; font-weight: 700;
       padding: 7px 12px; border-radius: 9px; font-size: 12px; cursor: pointer; display: none;
@@ -104,7 +104,7 @@
     .m-val { font-size: 12px; font-weight: 800; margin-top: 3px; }
 
     .strat-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .badge { padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; }
+    .badge { padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; white-space: nowrap; }
     .badge.buy { background: var(--green-bg); color: var(--green); border: 1px solid rgba(0,208,132,0.3); }
     .badge.sell { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,77,109,0.3); }
     .badge.wait { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(245,183,0,0.3); }
@@ -140,17 +140,33 @@
       border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
     }
 
-    /* Bitácora y Efectividad */
+    /* Bitácora y Filtro por Día */
+    .filter-bar {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .filter-presets { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .date-input {
+      background: #0b0e14; border: 1px solid var(--card-border); color: var(--text);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color-scheme: dark;
+    }
+    .day-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+
     .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(5, 1fr); } }
     .kpi-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; }
     .kpi-card span { font-size: 11px; color: var(--muted); display: block; }
-    .kpi-card strong { font-size: 20px; font-weight: 900; margin-top: 4px; display: block; }
+    .kpi-card strong { font-size: 19px; font-weight: 900; margin-top: 4px; display: block; }
 
     .log-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .log-item {
       background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
       padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px;
+    }
+    .loss-reason {
+      margin-top: 5px; font-size: 11px; color: #ff8fa3; background: rgba(255, 77, 109, 0.08);
+      padding: 4px 8px; border-radius: 6px; display: inline-block;
     }
 
     nav.bottom-nav {
@@ -249,21 +265,35 @@
     </div>
   </section>
 
-  <!-- VISTA 4: BITÁCORA Y EFECTIVIDAD DEL BOT -->
+  <!-- VISTA 4: BITÁCORA Y EFECTIVIDAD POR DÍA -->
   <section class="view" id="view-log">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <div class="section-title" style="margin:0;">🏆 Efectividad y Bitácora del Bot</div>
       <button class="icon-btn" id="refreshLogBtn">↻ Sincronizar</button>
     </div>
 
+    <div class="filter-bar">
+      <div class="filter-presets">
+        <button class="icon-btn active" id="btnFilterToday">Hoy</button>
+        <button class="icon-btn" id="btnFilterYesterday">Ayer</button>
+        <button class="icon-btn" id="btnFilterAll">Todo el historial</button>
+        <input type="date" id="datePicker" class="date-input" />
+      </div>
+      <span class="day-label" id="activeFilterLabel">Mostrando: Hoy</span>
+    </div>
+
     <div class="kpi-grid">
       <div class="kpi-card">
-        <span>Efectividad Global</span>
+        <span>Efectividad</span>
         <strong id="kpiWinRate" style="color:var(--green)">--%</strong>
       </div>
       <div class="kpi-card">
+        <span>Entradas Totales</span>
+        <strong id="kpiTotalTrades">0</strong>
+      </div>
+      <div class="kpi-card">
         <span>Ganadas / Perdidas</span>
-        <strong id="kpiRecord">0 / 0</strong>
+        <strong id="kpiRecord">0G / 0P</strong>
       </div>
       <div class="kpi-card">
         <span>Scalping Win Rate</span>
@@ -334,8 +364,25 @@
   let currentSymbol = "BTCUSDT";
   let klinesCache = {};
   let latestResults = {};
+  let cachedSupabaseRows = [];
   let soundEnabled = true;
   let lastAlertTime = 0;
+
+  // Utilidad de fecha local Argentina (YYYY-MM-DD)
+  function getArgDateStr(dateObj = new Date()) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Argentina/Buenos_Aires",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(dateObj);
+    const y = parts.find(p => p.type === "year").value;
+    const m = parts.find(p => p.type === "month").value;
+    const d = parts.find(p => p.type === "day").value;
+    return `${y}-${m}-${d}`;
+  }
+
+  let selectedFilterDate = getArgDateStr(new Date()); // Por defecto: Hoy
 
   function playBeep() {
     if (!soundEnabled || Date.now() - lastAlertTime < 20000) return;
@@ -550,24 +597,96 @@
     document.getElementById("capitalResult").textContent = `$${cap.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
   }
 
-  // --- BITÁCORA EN VIVO DESDE SUPABASE ---
+  // --- RENDERIZADO Y FILTRADO POR DÍA EN BITÁCORA ---
+  function renderFilteredBitacora() {
+    const list = document.getElementById("logList");
+    const todayStr = getArgDateStr(new Date());
+    const yestObj = new Date(Date.now() - 86400000);
+    const yestStr = getArgDateStr(yestObj);
+
+    // Actualizar estado visual de botones de filtro
+    document.getElementById("btnFilterToday").classList.toggle("active", selectedFilterDate === todayStr);
+    document.getElementById("btnFilterYesterday").classList.toggle("active", selectedFilterDate === yestStr);
+    document.getElementById("btnFilterAll").classList.toggle("active", selectedFilterDate === "ALL");
+
+    const picker = document.getElementById("datePicker");
+    if (selectedFilterDate !== "ALL") {
+      picker.value = selectedFilterDate;
+      const labelTxt = selectedFilterDate === todayStr ? `Hoy (${selectedFilterDate})`
+        : selectedFilterDate === yestStr ? `Ayer (${selectedFilterDate})`
+        : `Día ${selectedFilterDate}`;
+      document.getElementById("activeFilterLabel").textContent = `Mostrando: ${labelTxt}`;
+    } else {
+      picker.value = "";
+      document.getElementById("activeFilterLabel").textContent = "Mostrando: Todo el historial";
+    }
+
+    const filteredRows = selectedFilterDate === "ALL"
+      ? cachedSupabaseRows
+      : cachedSupabaseRows.filter(r => getArgDateStr(new Date(r.created_at)) === selectedFilterDate);
+
+    const closed = filteredRows.filter(r => r.status === "GANADA" || r.status === "PERDIDA");
+    const won = closed.filter(r => r.status === "GANADA");
+    const lost = closed.filter(r => r.status === "PERDIDA");
+    const winRate = closed.length ? ((won.length / closed.length) * 100).toFixed(1) + "%" : "0%";
+
+    const calcStratWR = (filterFn) => {
+      const sub = closed.filter(filterFn);
+      if (!sub.length) return "--%";
+      return ((sub.filter(r => r.status === "GANADA").length / sub.length) * 100).toFixed(0) + "%";
+    };
+
+    document.getElementById("kpiWinRate").textContent = winRate;
+    document.getElementById("kpiTotalTrades").textContent = filteredRows.length;
+    document.getElementById("kpiRecord").textContent = `${won.length}G / ${lost.length}P`;
+    document.getElementById("kpiScalp").textContent = calcStratWR(r => r.strategy === "SCALPING");
+    document.getElementById("kpiSwingDay").textContent = calcStratWR(r => r.strategy !== "SCALPING");
+
+    if (!filteredRows.length) {
+      list.innerHTML = `<div style="color:var(--muted); text-align:center; padding:24px; background:var(--card); border-radius:12px;">No hay señales registradas para la fecha seleccionada.</div>`;
+      return;
+    }
+
+    list.innerHTML = filteredRows.map(r => {
+      const badgeCls = r.status === "GANADA" ? "buy" : r.status === "PERDIDA" ? "sell" : "wait";
+      const statusIcon = r.status === "GANADA" ? "✅ GANADA" : r.status === "PERDIDA" ? "❌ PERDIDA" : "⏳ ABIERTA";
+      const fecha = new Date(r.created_at).toLocaleString("es-AR", {
+        timeZone: "America/Argentina/Buenos_Aires",
+        day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+      });
+      const reasonHtml = (r.status === "PERDIDA" && r.loss_reason)
+        ? `<div class="loss-reason">🔍 Motivo técnico: ${r.loss_reason}</div>`
+        : "";
+
+      return `
+        <div class="log-item">
+          <div>
+            <strong>${r.symbol} · ${r.strategy}</strong>
+            <div style="color:var(--muted); margin-top:3px;">${r.direction} · Entrada ${Number(r.entry).toFixed(4)} · TP ${Number(r.take_profit).toFixed(4)}</div>
+            <div style="color:var(--muted); font-size:11px; margin-top:2px;">${fecha} · R:R 1:${r.rr}</div>
+            ${reasonHtml}
+          </div>
+          <span class="badge ${badgeCls}">${statusIcon}</span>
+        </div>
+      `;
+    }).join("");
+  }
+
   async function loadCloudBitacora() {
     const list = document.getElementById("logList");
     const urlClean = (SUPABASE_URL || "").trim().replace(/\/$/, "");
     const keyClean = (SUPABASE_ANON_KEY || "").trim();
 
     if (!urlClean.startsWith("http") || !keyClean || keyClean.includes("TU_ANON")) {
-      list.innerHTML = `<div style="color:var(--yellow); font-size:13px; padding:16px; background:var(--card); border-radius:12px;">Configurá <b>SUPABASE_URL</b> y <b>SUPABASE_ANON_KEY</b> en index.html para ver las señales automáticas del bot.</div>`;
+      list.innerHTML = `<div style="color:var(--yellow); font-size:13px; padding:16px; background:var(--card); border-radius:12px;">Configurá <b>SUPABASE_URL</b> y <b>SUPABASE_ANON_KEY</b> en index.html.</div>`;
       return;
     }
 
     list.innerHTML = `<div style="color:var(--muted); text-align:center; padding:20px;">Sincronizando con Supabase...</div>`;
 
     try {
-      const res = await fetch(`${urlClean}/rest/v1/senales_bot?select=*&order=created_at.desc&limit=50`, {
-        headers: {
-          apikey: keyClean
-        }
+      const res = await fetch(`${urlClean}/rest/v1/senales_bot?select=*&order=created_at.desc&limit=500`, {
+        headers: { apikey: keyClean }
       });
 
       if (!res.ok) {
@@ -576,43 +695,8 @@
         return;
       }
 
-      const rows = await res.json();
-      const closed = rows.filter(r => r.status === "GANADA" || r.status === "PERDIDA");
-      const won = closed.filter(r => r.status === "GANADA");
-      const lost = closed.filter(r => r.status === "PERDIDA");
-      const winRate = closed.length ? ((won.length / closed.length) * 100).toFixed(1) + "%" : "0%";
-
-      const calcStratWR = (filterFn) => {
-        const sub = closed.filter(filterFn);
-        if (!sub.length) return "--%";
-        return ((sub.filter(r => r.status === "GANADA").length / sub.length) * 100).toFixed(0) + "%";
-      };
-
-      document.getElementById("kpiWinRate").textContent = winRate;
-      document.getElementById("kpiRecord").textContent = `${won.length}G / ${lost.length}P`;
-      document.getElementById("kpiScalp").textContent = calcStratWR(r => r.strategy === "SCALPING");
-      document.getElementById("kpiSwingDay").textContent = calcStratWR(r => r.strategy !== "SCALPING");
-
-      if (!rows.length) {
-        list.innerHTML = `<div style="color:var(--muted); text-align:center; padding:24px; background:var(--card); border-radius:12px;">✅ Conectado a Supabase. Esperando la primera señal del bot en la nube...</div>`;
-        return;
-      }
-
-      list.innerHTML = rows.map(r => {
-        const badgeCls = r.status === "GANADA" ? "buy" : r.status === "PERDIDA" ? "sell" : "wait";
-        const statusIcon = r.status === "GANADA" ? "✅ GANADA" : r.status === "PERDIDA" ? "❌ PERDIDA" : "⏳ ABIERTA";
-        const fecha = new Date(r.created_at).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-        return `
-          <div class="log-item">
-            <div>
-              <strong>${r.symbol} · ${r.strategy}</strong>
-              <div style="color:var(--muted); margin-top:3px;">${r.direction} · Entrada ${Number(r.entry).toFixed(4)} · TP ${Number(r.take_profit).toFixed(4)}</div>
-              <div style="color:var(--muted); font-size:11px; margin-top:2px;">${fecha} · R:R 1:${r.rr}</div>
-            </div>
-            <span class="badge ${badgeCls}">${statusIcon}</span>
-          </div>
-        `;
-      }).join("");
+      cachedSupabaseRows = await res.json();
+      renderFilteredBitacora();
     } catch (e) {
       list.innerHTML = `<div style="color:var(--red); font-size:13px; padding:16px;">Error de red conectando con Supabase: ${e.message}</div>`;
     }
@@ -667,6 +751,27 @@
 
   document.getElementById("refreshBtn").addEventListener("click", syncMarket);
   document.getElementById("refreshLogBtn").addEventListener("click", loadCloudBitacora);
+
+  // Eventos de filtro por día
+  document.getElementById("btnFilterToday").addEventListener("click", () => {
+    selectedFilterDate = getArgDateStr(new Date());
+    renderFilteredBitacora();
+  });
+  document.getElementById("btnFilterYesterday").addEventListener("click", () => {
+    selectedFilterDate = getArgDateStr(new Date(Date.now() - 86400000));
+    renderFilteredBitacora();
+  });
+  document.getElementById("btnFilterAll").addEventListener("click", () => {
+    selectedFilterDate = "ALL";
+    renderFilteredBitacora();
+  });
+  document.getElementById("datePicker").addEventListener("change", (e) => {
+    if (e.target.value) {
+      selectedFilterDate = e.target.value;
+      renderFilteredBitacora();
+    }
+  });
+
   document.getElementById("soundBtn").addEventListener("click", (e) => {
     soundEnabled = !soundEnabled;
     e.target.classList.toggle("active", soundEnabled);
