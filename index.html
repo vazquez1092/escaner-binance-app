@@ -357,19 +357,110 @@
   async function fetchKlines(symbol, interval, limit = 100) {
     for (const base of ENDPOINTS) {
       try {
-        const res = await fetch(`${base}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`); if (!res.ok) continue; const data = await res.json(); return data.map(k => ({ time: k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4] })); } catch (_) {} } return null; }  function calcEMA(closes, period = 50) { if (closes.length < period) return []; const k = 2 / (period + 1); const ema = [closes.slice(0, period).reduce((a, b) => a + b, 0) / period]; for (let i = period; i < closes.length; i++) { ema.push(closes[i] * k + ema[ema.length - 1] * (1 - k)); } return ema; }  function evaluateStrategy(st) { const kH = klinesCache[st.high], kM = klinesCache[st.mid], kL = klinesCache[st.low]; if (!kH \vert{}\vert{} !kM \vert{}\vert{} !kL) return null;  const rec = kH.slice(-30); const half = Math.floor(rec.length / 2); const h1 = Math.max(...rec.slice(0, half).map(c => c.high)); const l1 = Math.min(...rec.slice(0, half).map(c => c.low)); const h2 = Math.max(...rec.slice(half).map(c => c.high)); const l2 = Math.min(...rec.slice(half).map(c => c.low)); const lastH = rec[rec.length - 1].close; const rangePct = ((Math.max(h1, h2) - Math.min(l1, l2)) / lastH) * 100;  let direction = "RANGO"; if (rangePct >= 0.35) { if (h2 > h1 && l2 > l1) direction = "ALCISTA"; else if (h2 < h1 && l2 < l1) direction = "BAJISTA"; }  const winM = kM.slice(-40); const swH = Math.max(...winM.map(c => c.high)); const swL = Math.min(...winM.map(c => c.low)); const curM = winM[winM.length - 1].close; const imp = swH - swL \vert{}\vert{} 1; const fiboPct = direction === "BAJISTA" ? ((curM - swL) / imp) * 100 : ((swH - curM) / imp) * 100; const fiboOk = fiboPct >= 35 && fiboPct <= 65;  const closesL = kL.map(c => c.close); const ema50 = calcEMA(closesL, 50); const lastClose = closesL[closesL.length - 1]; const lastEma = ema50[ema50.length - 1] \vert{}\vert{} lastClose; const emaOk = (direction === "ALCISTA" && lastClose > lastEma) \vert{}\vert{} (direction === "BAJISTA" && lastClose < lastEma);  let prob = 0; if (direction !== "RANGO") prob += 35; if (fiboOk) prob += 35; else if (fiboPct >= 25 && fiboPct <= 75) prob += 20; if (emaOk) prob += 30; if (direction === "RANGO") prob = Math.min(prob, 20);  const entry = lastClose; const stopLoss = direction === "BAJISTA" ? Math.max(...kL.slice(-10).map(c => c.high)) * 1.001 : Math.min(...kL.slice(-10).map(c => c.low)) * 0.999; const takeProfit = direction === "BAJISTA" ? swL : swH; const slPct = Math.abs((entry - stopLoss) / entry) * 100;  return { ...st, direction, fiboPct: fiboPct.toFixed(1), fiboOk, emaOk, prob, entry, stopLoss, takeProfit, slPct: slPct.toFixed(2), emaSeries: ema50 }; }  function renderCards() { const container = document.getElementById("cardsContainer"); container.innerHTML = "";  STRATEGIES.forEach(st => { const res = evaluateStrategy(st); if (!res) return; latestResults[st.id] = res; if (res.prob >= 80) playBeep();  let badgeClass = "wait", badgeText = "ESPERAR CONFIRMACIÓN"; if (res.direction === "RANGO") { badgeClass = "block"; badgeText = "NO OPERAR (RANGO)"; } else if (res.prob >= 80 && res.direction === "ALCISTA") { badgeClass = "buy"; badgeText = "INGRESAR COMPRA"; } else if (res.prob >= 80 && res.direction === "BAJISTA") { badgeClass = "sell"; badgeText = "INGRESAR VENTA"; }  const barColor = res.prob >= 80 ? "var(--green)" : res.prob >= 50 ? "var(--yellow)" : "var(--red)"; const dirColor = res.direction === "ALCISTA" ? "var(--green)" : res.direction === "BAJISTA" ? "var(--red)" : "var(--muted)";  const card = document.createElement("div"); card.className = `strat-card ${res.prob >= 80 ? "hot" : ""}`;
+        const res = await fetch(`${base}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        return data.map(k => ({ time: k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4] }));
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function calcEMA(closes, period = 50) {
+    if (closes.length < period) return [];
+    const k = 2 / (period + 1);
+    const ema = [closes.slice(0, period).reduce((a, b) => a + b, 0) / period];
+    for (let i = period; i < closes.length; i++) {
+      ema.push(closes[i] * k + ema[ema.length - 1] * (1 - k));
+    }
+    return ema;
+  }
+
+  function evaluateStrategy(st) {
+    const kH = klinesCache[st.high], kM = klinesCache[st.mid], kL = klinesCache[st.low];
+    if (!kH || !kM || !kL) return null;
+
+    const rec = kH.slice(-30);
+    const half = Math.floor(rec.length / 2);
+    const h1 = Math.max(...rec.slice(0, half).map(c => c.high));
+    const l1 = Math.min(...rec.slice(0, half).map(c => c.low));
+    const h2 = Math.max(...rec.slice(half).map(c => c.high));
+    const l2 = Math.min(...rec.slice(half).map(c => c.low));
+    const lastH = rec[rec.length - 1].close;
+    const rangePct = ((Math.max(h1, h2) - Math.min(l1, l2)) / lastH) * 100;
+
+    let direction = "RANGO";
+    if (rangePct >= 0.35) {
+      if (h2 > h1 && l2 > l1) direction = "ALCISTA";
+      else if (h2 < h1 && l2 < l1) direction = "BAJISTA";
+    }
+
+    const winM = kM.slice(-40);
+    const swH = Math.max(...winM.map(c => c.high));
+    const swL = Math.min(...winM.map(c => c.low));
+    const curM = winM[winM.length - 1].close;
+    const imp = swH - swL || 1;
+    const fiboPct = direction === "BAJISTA" ? ((curM - swL) / imp) * 100 : ((swH - curM) / imp) * 100;
+    const fiboOk = fiboPct >= 35 && fiboPct <= 65;
+
+    const closesL = kL.map(c => c.close);
+    const ema50 = calcEMA(closesL, 50);
+    const lastClose = closesL[closesL.length - 1];
+    const lastEma = ema50[ema50.length - 1] || lastClose;
+    const emaOk = (direction === "ALCISTA" && lastClose > lastEma) || (direction === "BAJISTA" && lastClose < lastEma);
+
+    let prob = 0;
+    if (direction !== "RANGO") prob += 35;
+    if (fiboOk) prob += 35;
+    else if (fiboPct >= 25 && fiboPct <= 75) prob += 20;
+    if (emaOk) prob += 30;
+    if (direction === "RANGO") prob = Math.min(prob, 20);
+
+    const entry = lastClose;
+    const stopLoss = direction === "BAJISTA"
+      ? Math.max(...kL.slice(-10).map(c => c.high)) * 1.001
+      : Math.min(...kL.slice(-10).map(c => c.low)) * 0.999;
+    const takeProfit = direction === "BAJISTA" ? swL : swH;
+    const slPct = Math.abs((entry - stopLoss) / entry) * 100;
+
+    return {
+      ...st, direction, fiboPct: fiboPct.toFixed(1), fiboOk, emaOk, prob,
+      entry, stopLoss, takeProfit, slPct: slPct.toFixed(2), emaSeries: ema50
+    };
+  }
+
+  function renderCards() {
+    const container = document.getElementById("cardsContainer");
+    container.innerHTML = "";
+
+    STRATEGIES.forEach(st => {
+      const res = evaluateStrategy(st);
+      if (!res) return;
+      latestResults[st.id] = res;
+      if (res.prob >= 80) playBeep();
+
+      let badgeClass = "wait", badgeText = "ESPERAR CONFIRMACIÓN";
+      if (res.direction === "RANGO") { badgeClass = "block"; badgeText = "NO OPERAR (RANGO)"; }
+      else if (res.prob >= 80 && res.direction === "ALCISTA") { badgeClass = "buy"; badgeText = "INGRESAR COMPRA"; }
+      else if (res.prob >= 80 && res.direction === "BAJISTA") { badgeClass = "sell"; badgeText = "INGRESAR VENTA"; }
+
+      const barColor = res.prob >= 80 ? "var(--green)" : res.prob >= 50 ? "var(--yellow)" : "var(--red)";
+      const dirColor = res.direction === "ALCISTA" ? "var(--green)" : res.direction === "BAJISTA" ? "var(--red)" : "var(--muted)";
+
+      const card = document.createElement("div");
+      card.className = `strat-card ${res.prob >= 80 ? "hot" : ""}`;
       card.innerHTML = `
         <div class="strat-head">
           <div>
             <div class="strat-name">${res.name}</div>
-            <div class="strat-tfs">${res.high.toUpperCase()} → ${res.mid.toUpperCase()} →${res.low.toUpperCase()}</div>
+            <div class="strat-tfs">${res.high.toUpperCase()} → ${res.mid.toUpperCase()} → ${res.low.toUpperCase()}</div>
           </div>
           <div>
             <div class="prob-num" style="color:${barColor}">${res.prob}%</div>
             <div class="prob-lbl">Probabilidad</div>
           </div>
         </div>
-        <div class="bar-bg"><div class="bar-fill" style="width:${res.prob}\%; background:${barColor};"></div></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${res.prob}%; background:${barColor};"></div></div>
         <div class="metrics">
           <div class="m-box"><div class="m-lbl">Dirección</div><div class="m-val" style="color:${dirColor}">${res.direction}</div></div>
           <div class="m-box"><div class="m-lbl">Fibo (${res.mid.toUpperCase()})</div><div class="m-val" style="color:${res.fiboOk ? 'var(--green)' : 'var(--text)'}">${res.fiboPct}%</div></div>
@@ -377,4 +468,246 @@
         </div>
         <div class="strat-foot">
           <span class="badge ${badgeClass}">${badgeText}</span>
-          <button class="link-btn" onclick="openChartFor('${res.id}')">Ver gráfico →</button
+          <button class="link-btn" onclick="openChartFor('${res.id}')">Ver gráfico →</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function openChartFor(styleId) {
+    document.getElementById("chartStyleSelect").value = styleId;
+    switchTab("chart");
+    drawChart();
+  }
+
+  function drawChart() {
+    const styleId = document.getElementById("chartStyleSelect").value;
+    const res = latestResults[styleId];
+    if (!res) return;
+
+    document.getElementById("slPct").value = res.slPct;
+    updateRiskCalc();
+
+    document.getElementById("chartLevels").innerHTML = `
+      <div class="lvl-item"><span>Entrada</span><strong>${res.entry.toFixed(4)}</strong></div>
+      <div class="lvl-item"><span>Stop Loss (-${res.slPct}%)</span><strong style="color:var(--red)">${res.stopLoss.toFixed(4)}</strong></div>
+      <div class="lvl-item"><span>Take Profit</span><strong style="color:var(--green)">${res.takeProfit.toFixed(4)}</strong></div>
+    `;
+
+    const candles = (klinesCache[res.low] || []).slice(-45);
+    if (!candles.length) return;
+
+    const canvas = document.getElementById("priceCanvas");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const maxP = Math.max(...candles.map(c => c.high)), minP = Math.min(...candles.map(c => c.low));
+    const pad = (maxP - minP) * 0.12 || 1;
+    const topP = maxP + pad, botP = minP - pad;
+    const toY = p => H - ((p - botP) / (topP - botP)) * H;
+
+    const step = W / candles.length;
+    candles.forEach((c, i) => {
+      const x = i * step + step * 0.5;
+      const isUp = c.close >= c.open;
+      ctx.strokeStyle = isUp ? "#00d084" : "#ff4d6d";
+      ctx.fillStyle = isUp ? "#00d084" : "#ff4d6d";
+      ctx.beginPath();
+      ctx.moveTo(x, toY(c.high));
+      ctx.lineTo(x, toY(c.low));
+      ctx.stroke();
+
+      const yOpen = toY(c.open), yClose = toY(c.close);
+      ctx.fillRect(x - step * 0.28, Math.min(yOpen, yClose), step * 0.56, Math.max(Math.abs(yClose - yOpen), 2));
+    });
+
+    const emaSlice = res.emaSeries.slice(-candles.length);
+    if (emaSlice.length > 1) {
+      ctx.strokeStyle = "#f5b700";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      emaSlice.forEach((val, i) => {
+        const x = (candles.length - emaSlice.length + i) * step + step * 0.5;
+        if (i === 0) ctx.moveTo(x, toY(val));
+        else ctx.lineTo(x, toY(val));
+      });
+      ctx.stroke();
+    }
+  }
+
+  function updateRiskCalc() {
+    const risk = parseFloat(document.getElementById("riskUsd").value) || 0;
+    const sl = parseFloat(document.getElementById("slPct").value) || 0;
+    const cap = sl > 0 ? (risk / sl) * 100 : 0;
+    document.getElementById("capitalResult").textContent = `$${cap.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+  }
+
+  // --- BITÁCORA EN VIVO DESDE SUPABASE ---
+  async function loadCloudBitacora() {
+    const list = document.getElementById("logList");
+    const urlClean = (SUPABASE_URL || "").trim().replace(/\/$/, "");
+    const keyClean = (SUPABASE_ANON_KEY || "").trim();
+
+    if (!urlClean.startsWith("http") || !keyClean || keyClean.includes("TU_ANON")) {
+      list.innerHTML = `<div style="color:var(--yellow); font-size:13px; padding:16px; background:var(--card); border-radius:12px;">Configurá <b>SUPABASE_URL</b> y <b>SUPABASE_ANON_KEY</b> en index.html para ver las señales automáticas del bot.</div>`;
+      return;
+    }
+
+    list.innerHTML = `<div style="color:var(--muted); text-align:center; padding:20px;">Sincronizando con Supabase...</div>`;
+
+    try {
+      const res = await fetch(`${urlClean}/rest/v1/senales_bot?select=*&order=created_at.desc&limit=50`, {
+        headers: {
+          apikey: keyClean
+        }
+      });
+
+      if (!res.ok) {
+        const errTxt = await res.text();
+        list.innerHTML = `<div style="color:var(--red); font-size:12px; padding:14px; background:var(--card); border-radius:12px;">Error Supabase (${res.status}): ${errTxt}</div>`;
+        return;
+      }
+
+      const rows = await res.json();
+      const closed = rows.filter(r => r.status === "GANADA" || r.status === "PERDIDA");
+      const won = closed.filter(r => r.status === "GANADA");
+      const lost = closed.filter(r => r.status === "PERDIDA");
+      const winRate = closed.length ? ((won.length / closed.length) * 100).toFixed(1) + "%" : "0%";
+
+      const calcStratWR = (filterFn) => {
+        const sub = closed.filter(filterFn);
+        if (!sub.length) return "--%";
+        return ((sub.filter(r => r.status === "GANADA").length / sub.length) * 100).toFixed(0) + "%";
+      };
+
+      document.getElementById("kpiWinRate").textContent = winRate;
+      document.getElementById("kpiRecord").textContent = `${won.length}G / ${lost.length}P`;
+      document.getElementById("kpiScalp").textContent = calcStratWR(r => r.strategy === "SCALPING");
+      document.getElementById("kpiSwingDay").textContent = calcStratWR(r => r.strategy !== "SCALPING");
+
+      if (!rows.length) {
+        list.innerHTML = `<div style="color:var(--muted); text-align:center; padding:24px; background:var(--card); border-radius:12px;">✅ Conectado a Supabase. Esperando la primera señal del bot en la nube...</div>`;
+        return;
+      }
+
+      list.innerHTML = rows.map(r => {
+        const badgeCls = r.status === "GANADA" ? "buy" : r.status === "PERDIDA" ? "sell" : "wait";
+        const statusIcon = r.status === "GANADA" ? "✅ GANADA" : r.status === "PERDIDA" ? "❌ PERDIDA" : "⏳ ABIERTA";
+        const fecha = new Date(r.created_at).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        return `
+          <div class="log-item">
+            <div>
+              <strong>${r.symbol} · ${r.strategy}</strong>
+              <div style="color:var(--muted); margin-top:3px;">${r.direction} · Entrada ${Number(r.entry).toFixed(4)} · TP ${Number(r.take_profit).toFixed(4)}</div>
+              <div style="color:var(--muted); font-size:11px; margin-top:2px;">${fecha} · R:R 1:${r.rr}</div>
+            </div>
+            <span class="badge ${badgeCls}">${statusIcon}</span>
+          </div>
+        `;
+      }).join("");
+    } catch (e) {
+      list.innerHTML = `<div style="color:var(--red); font-size:13px; padding:16px;">Error de red conectando con Supabase: ${e.message}</div>`;
+    }
+  }
+
+  async function syncMarket() {
+    const intervals = ["1w", "1d", "1h", "5m", "1m"];
+    const results = await Promise.all(intervals.map(tf => fetchKlines(currentSymbol, tf, 100)));
+
+    if (!results[3]) {
+      document.getElementById("connDot").style.background = "var(--red)";
+      document.getElementById("connText").textContent = "Sin conexión Binance";
+      return;
+    }
+
+    intervals.forEach((tf, idx) => { if (results[idx]) klinesCache[tf] = results[idx]; });
+    const latestPrice = klinesCache["1m"][klinesCache["1m"].length - 1].close;
+
+    document.getElementById("connDot").style.background = "var(--green)";
+    document.getElementById("connText").textContent = "Binance Live";
+    document.getElementById("livePrice").textContent = `$${latestPrice.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+    document.getElementById("lastUpdate").textContent = `Actualizado ${new Date().toLocaleTimeString()}`;
+
+    renderCards();
+    if (document.getElementById("view-chart").classList.contains("active")) drawChart();
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(`view-${tabId}`).classList.add("active");
+    document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add("active");
+    if (tabId === "chart") drawChart();
+    if (tabId === "log") loadCloudBitacora();
+  }
+
+  document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      currentSymbol = chip.dataset.sym;
+      document.getElementById("symbolInput").value = currentSymbol;
+      syncMarket();
+    });
+  });
+
+  document.getElementById("symbolInput").addEventListener("change", (e) => {
+    const clean = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (clean) { currentSymbol = clean; e.target.value = clean; syncMarket(); }
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", syncMarket);
+  document.getElementById("refreshLogBtn").addEventListener("click", loadCloudBitacora);
+  document.getElementById("soundBtn").addEventListener("click", (e) => {
+    soundEnabled = !soundEnabled;
+    e.target.classList.toggle("active", soundEnabled);
+    e.target.textContent = soundEnabled ? "🔔" : "🔕";
+  });
+
+  document.getElementById("chartStyleSelect").addEventListener("change", drawChart);
+  document.getElementById("riskUsd").addEventListener("input", updateRiskCalc);
+  document.getElementById("slPct").addEventListener("input", updateRiskCalc);
+
+  document.getElementById("saveLogBtn").addEventListener("click", async () => {
+    const styleId = document.getElementById("chartStyleSelect").value;
+    const res = latestResults[styleId];
+    const urlClean = (SUPABASE_URL || "").trim().replace(/\/$/, "");
+    const keyClean = (SUPABASE_ANON_KEY || "").trim();
+    if (!res || !urlClean.startsWith("http")) return;
+
+    await fetch(`${urlClean}/rest/v1/senales_bot`, {
+      method: "POST",
+      headers: {
+        apikey: keyClean,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        symbol: currentSymbol,
+        strategy: styleId.toUpperCase(),
+        direction: res.direction === "ALCISTA" ? "COMPRA (LONG)" : "VENTA (SHORT)",
+        fibo_pct: parseFloat(res.fiboPct),
+        entry: res.entry,
+        stop_loss: res.stopLoss,
+        take_profit: res.takeProfit,
+        sl_pct: parseFloat(res.slPct),
+        rr: Number((Math.abs(res.takeProfit - res.entry) / Math.abs(res.entry - res.stopLoss)).toFixed(2)),
+        status: "ABIERTA"
+      })
+    });
+    switchTab("log");
+  });
+
+  syncMarket();
+  setInterval(syncMarket, 12000);
+</script>
+</body>
+</html>
