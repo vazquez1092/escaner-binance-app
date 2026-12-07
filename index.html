@@ -276,6 +276,8 @@
       </div>
     </div>
 
+    <div id="aiTestBanner"></div>
+
     <div class="filter-bar">
       <div class="filter-presets">
         <button class="icon-btn active" id="btnFilterToday">Hoy</button>
@@ -321,11 +323,11 @@
 </nav>
 
 <script>
-  // === CREDENCIALES DE SUPABASE ===
+  // === CREDENCIALES ===
   const SUPABASE_URL = "https://uinbbklceaapeewlcjlj.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_QeCST0tkVuA8ffKSr6vaXw_MZAQ_GGF";
   const RENDER_BOT_URL = "https://escaner-binance-247.onrender.com";
-  // ================================
+  // ====================
 
   (function initPWA() {
     const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0b0e14"/><path d="M36 132 L78 90 L108 114 L156 56" stroke="#00d084" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="156" cy="56" r="10" fill="#00d084"/></svg>`;
@@ -756,14 +758,20 @@
   // Botón de prueba del informe mensual con Gemini AI
   document.getElementById("testAiReportBtn").addEventListener("click", async (e) => {
     const btn = e.target;
+    const banner = document.getElementById("aiTestBanner");
     btn.disabled = true;
     btn.textContent = "⏳ Analizando con Gemini...";
+    banner.innerHTML = `<div style="color:var(--muted); font-size:12px; padding:10px 12px; background:var(--card); border:1px solid var(--card-border); border-radius:10px; margin-bottom:10px;">⏳ Consultando Gemini AI y enviando reporte a Telegram...</div>`;
+
     try {
       const r = await fetch(`${RENDER_BOT_URL}/test-informe`);
-      const txt = await r.text();
-      alert(txt);
+      const txt = (await r.text()).trim();
+      const msg = txt || `Respuesta vacía de Render (HTTP ${r.status}).`;
+      const isOk = msg.startsWith("OK");
+      const color = isOk ? "var(--green)" : "var(--yellow)";
+      banner.innerHTML = `<div style="color:${color}; font-size:12px; padding:12px; background:var(--card); border:1px solid ${color}; border-radius:10px; margin-bottom:10px;">🤖 <b>Resultado Test IA:</b> ${msg}</div>`;
     } catch (err) {
-      alert("Error conectando con Render: " + err.message);
+      banner.innerHTML = `<div style="color:var(--red); font-size:12px; padding:12px; background:var(--card); border:1px solid var(--red); border-radius:10px; margin-bottom:10px;">❌ Error conectando con Render: ${err.message}</div>`;
     } finally {
       btn.disabled = false;
       btn.textContent = "🤖 Probar Informe IA";
