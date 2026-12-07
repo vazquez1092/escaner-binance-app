@@ -49,6 +49,7 @@
       padding: 7px 10px; border-radius: 9px; font-size: 13px; cursor: pointer;
     }
     .icon-btn.active { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+    .icon-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .install-btn {
       background: var(--green); color: #051b11; border: none; font-weight: 700;
       padding: 7px 12px; border-radius: 9px; font-size: 12px; cursor: pointer; display: none;
@@ -267,9 +268,12 @@
 
   <!-- VISTA 4: BITÁCORA Y EFECTIVIDAD POR DÍA -->
   <section class="view" id="view-log">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
       <div class="section-title" style="margin:0;">🏆 Efectividad y Bitácora del Bot</div>
-      <button class="icon-btn" id="refreshLogBtn">↻ Sincronizar</button>
+      <div style="display:flex; gap:6px;">
+        <button class="icon-btn" id="testAiReportBtn">🤖 Probar Informe IA</button>
+        <button class="icon-btn" id="refreshLogBtn">↻ Sincronizar</button>
+      </div>
     </div>
 
     <div class="filter-bar">
@@ -320,6 +324,7 @@
   // === CREDENCIALES DE SUPABASE ===
   const SUPABASE_URL = "https://uinbbklceaapeewlcjlj.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_QeCST0tkVuA8ffKSr6vaXw_MZAQ_GGF";
+  const RENDER_BOT_URL = "https://escaner-binance-247.onrender.com";
   // ================================
 
   (function initPWA() {
@@ -368,7 +373,6 @@
   let soundEnabled = true;
   let lastAlertTime = 0;
 
-  // Utilidad de fecha local Argentina (YYYY-MM-DD)
   function getArgDateStr(dateObj = new Date()) {
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Argentina/Buenos_Aires",
@@ -382,7 +386,7 @@
     return `${y}-${m}-${d}`;
   }
 
-  let selectedFilterDate = getArgDateStr(new Date()); // Por defecto: Hoy
+  let selectedFilterDate = getArgDateStr(new Date());
 
   function playBeep() {
     if (!soundEnabled || Date.now() - lastAlertTime < 20000) return;
@@ -448,7 +452,7 @@
     const curM = winM[winM.length - 1].close;
     const imp = swH - swL || 1;
     const fiboPct = direction === "BAJISTA" ? ((curM - swL) / imp) * 100 : ((swH - curM) / imp) * 100;
-    const fiboOk = fiboPct >= 35 && fiboPct <= 65;
+    const fiboOk = fiboPct >= 38.2 && fiboPct <= 58.0;
 
     const closesL = kL.map(c => c.close);
     const ema50 = calcEMA(closesL, 50);
@@ -459,14 +463,14 @@
     let prob = 0;
     if (direction !== "RANGO") prob += 35;
     if (fiboOk) prob += 35;
-    else if (fiboPct >= 25 && fiboPct <= 75) prob += 20;
+    else if (fiboPct >= 30 && fiboPct <= 65) prob += 20;
     if (emaOk) prob += 30;
     if (direction === "RANGO") prob = Math.min(prob, 20);
 
     const entry = lastClose;
     const stopLoss = direction === "BAJISTA"
-      ? Math.max(...kL.slice(-10).map(c => c.high)) * 1.001
-      : Math.min(...kL.slice(-10).map(c => c.low)) * 0.999;
+      ? Math.max(...kL.slice(-12).map(c => c.high)) * 1.002
+      : Math.min(...kL.slice(-12).map(c => c.low)) * 0.998;
     const takeProfit = direction === "BAJISTA" ? swL : swH;
     const slPct = Math.abs((entry - stopLoss) / entry) * 100;
 
@@ -597,14 +601,11 @@
     document.getElementById("capitalResult").textContent = `$${cap.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
   }
 
-  // --- RENDERIZADO Y FILTRADO POR DÍA EN BITÁCORA ---
   function renderFilteredBitacora() {
     const list = document.getElementById("logList");
     const todayStr = getArgDateStr(new Date());
-    const yestObj = new Date(Date.now() - 86400000);
-    const yestStr = getArgDateStr(yestObj);
+    const yestStr = getArgDateStr(new Date(Date.now() - 86400000));
 
-    // Actualizar estado visual de botones de filtro
     document.getElementById("btnFilterToday").classList.toggle("active", selectedFilterDate === todayStr);
     document.getElementById("btnFilterYesterday").classList.toggle("active", selectedFilterDate === yestStr);
     document.getElementById("btnFilterAll").classList.toggle("active", selectedFilterDate === "ALL");
@@ -752,7 +753,23 @@
   document.getElementById("refreshBtn").addEventListener("click", syncMarket);
   document.getElementById("refreshLogBtn").addEventListener("click", loadCloudBitacora);
 
-  // Eventos de filtro por día
+  // Botón de prueba del informe mensual con Gemini AI
+  document.getElementById("testAiReportBtn").addEventListener("click", async (e) => {
+    const btn = e.target;
+    btn.disabled = true;
+    btn.textContent = "⏳ Analizando con Gemini...";
+    try {
+      const r = await fetch(`${RENDER_BOT_URL}/test-informe`);
+      const txt = await r.text();
+      alert(txt);
+    } catch (err) {
+      alert("Error conectando con Render: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🤖 Probar Informe IA";
+    }
+  });
+
   document.getElementById("btnFilterToday").addEventListener("click", () => {
     selectedFilterDate = getArgDateStr(new Date());
     renderFilteredBitacora();
