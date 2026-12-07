@@ -21,13 +21,11 @@
       --yellow: #f5b700;
       --yellow-bg: rgba(245, 183, 0, 0.14);
       --blue: #3b82f6;
-      --accent: #00d084;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); padding-bottom: 84px; -webkit-tap-highlight-color: transparent; }
 
-    /* Header */
     header {
       position: sticky; top: 0; z-index: 30;
       background: rgba(11, 14, 20, 0.94); backdrop-filter: blur(10px);
@@ -57,7 +55,6 @@
 
     main { max-width: 900px; margin: 0 auto; padding: 14px 16px; }
 
-    /* Selector de activos */
     .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip {
@@ -79,12 +76,10 @@
     .live-price { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .live-sub { font-size: 11px; color: var(--muted); }
 
-    /* Secciones / Vistas */
     .view { display: none; }
     .view.active { display: block; }
     .section-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
 
-    /* Tarjetas de Estrategia */
     .cards-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 720px) { .cards-grid { grid-template-columns: repeat(3, 1fr); } }
 
@@ -108,9 +103,7 @@
     .m-val { font-size: 12px; font-weight: 800; margin-top: 3px; }
 
     .strat-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .badge {
-      padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px;
-    }
+    .badge { padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; }
     .badge.buy { background: var(--green-bg); color: var(--green); border: 1px solid rgba(0,208,132,0.3); }
     .badge.sell { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,77,109,0.3); }
     .badge.wait { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(245,183,0,0.3); }
@@ -118,7 +111,7 @@
 
     .link-btn { background: none; border: none; color: var(--blue); font-size: 12px; font-weight: 700; cursor: pointer; }
 
-    /* Gráfico Canvas */
+    /* Gráfico */
     .chart-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 14px; }
     .chart-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     canvas { width: 100%; height: 320px; display: block; border-radius: 10px; background: #090c12; }
@@ -127,7 +120,7 @@
     .lvl-item span { display: block; font-size: 10px; color: var(--muted); }
     .lvl-item strong { font-size: 13px; font-variant-numeric: tabular-nums; }
 
-    /* Calculadora de Riesgo */
+    /* Calculadora */
     .calc-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 16px; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
     .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
@@ -146,14 +139,19 @@
       border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
     }
 
-    /* Bitácora */
+    /* Bitácora y Efectividad */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; }
+    .kpi-card span { font-size: 11px; color: var(--muted); display: block; }
+    .kpi-card strong { font-size: 20px; font-weight: 900; margin-top: 4px; display: block; }
+
     .log-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .log-item {
       background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
-      padding: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+      padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px;
     }
 
-    /* Navegación Inferior Móvil */
     nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
       background: rgba(11, 14, 20, 0.96); backdrop-filter: blur(12px);
@@ -186,7 +184,6 @@
 </header>
 
 <main>
-  <!-- Chips rápidos -->
   <div class="chips" id="symbolChips">
     <button class="chip active" data-sym="BTCUSDT">BTC</button>
     <button class="chip" data-sym="ETHUSDT">ETH</button>
@@ -196,7 +193,6 @@
     <button class="chip" data-sym="BNBUSDT">BNB</button>
   </div>
 
-  <!-- Barra de activo y precio -->
   <div class="symbol-bar">
     <div class="symbol-input-wrap">
       <input id="symbolInput" class="symbol-input" value="BTCUSDT" maxlength="14" />
@@ -208,13 +204,13 @@
     </div>
   </div>
 
-  <!-- VISTA 1: ESCÁNER COMPARATIVO -->
+  <!-- VISTA 1: ESCÁNER -->
   <section class="view active" id="view-scanner">
     <div class="section-title">📡 Escáner Comparativo Multitemporal</div>
     <div class="cards-grid" id="cardsContainer"></div>
   </section>
 
-  <!-- VISTA 2: GRÁFICO TÉCNICO -->
+  <!-- VISTA 2: GRÁFICO -->
   <section class="view" id="view-chart">
     <div class="chart-card">
       <div class="chart-controls">
@@ -230,7 +226,7 @@
     </div>
   </section>
 
-  <!-- VISTA 3: CALCULADORA DE RIESGO -->
+  <!-- VISTA 3: RIESGO -->
   <section class="view" id="view-risk">
     <div class="calc-card">
       <div class="section-title">🧮 Calculadora de Posición (Regla 3)</div>
@@ -248,16 +244,36 @@
         <span>Capital necesario para la posición</span>
         <h2 id="capitalResult">$1,063.83 USD</h2>
       </div>
-      <button class="primary-btn" id="saveLogBtn">💾 Guardar Setup en Bitácora</button>
+      <button class="primary-btn" id="saveLogBtn">💾 Guardar Setup Manual</button>
     </div>
   </section>
 
-  <!-- VISTA 4: BITÁCORA -->
+  <!-- VISTA 4: BITÁCORA Y EFECTIVIDAD DEL BOT -->
   <section class="view" id="view-log">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div class="section-title" style="margin:0;">📒 Bitácora de Setups</div>
-      <button class="icon-btn" id="exportCsvBtn">⬇ CSV</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div class="section-title" style="margin:0;">🏆 Efectividad y Bitácora del Bot</div>
+      <button class="icon-btn" id="refreshLogBtn">↻ Sincronizar</button>
     </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span>Efectividad Global</span>
+        <strong id="kpiWinRate" style="color:var(--green)">--%</strong>
+      </div>
+      <div class="kpi-card">
+        <span>Ganadas / Perdidas</span>
+        <strong id="kpiRecord">0 / 0</strong>
+      </div>
+      <div class="kpi-card">
+        <span>Scalping Win Rate</span>
+        <strong id="kpiScalp">--%</strong>
+      </div>
+      <div class="kpi-card">
+        <span>Day / Swing Win Rate</span>
+        <strong id="kpiSwingDay">--%</strong>
+      </div>
+    </div>
+
     <div class="log-list" id="logList"></div>
   </section>
 </main>
@@ -270,7 +286,11 @@
 </nav>
 
 <script>
-  // --- PWA DINÁMICA (Manifest + Service Worker) ---
+  // === PEGÁ TUS CREDENCIALES DE SUPABASE ACÁ ===
+  const SUPABASE_URL = "uinbbklceaapeewlcjlj";
+  const SUPABASE_ANON_KEY = "sb_publishable_QeCST0tkVuA8ffKSr6vaXw_MZAQ_GGF";
+  // =============================================
+
   (function initPWA() {
     const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0b0e14"/><path d="M36 132 L78 90 L108 114 L156 56" stroke="#00d084" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="156" cy="56" r="10" fill="#00d084"/></svg>`;
     const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
@@ -288,11 +308,6 @@
     link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/json" }));
     document.head.appendChild(link);
 
-    if ("serviceWorker" in navigator) {
-      const swCode = `self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));`;
-      navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }))).catch(() => {});
-    }
-
     let deferredPrompt;
     const installBtn = document.getElementById("installBtn");
     window.addEventListener("beforeinstallprompt", (e) => {
@@ -308,7 +323,6 @@
     });
   })();
 
-  // --- ESTADO GLOBAL ---
   const ENDPOINTS = ["https://api.binance.com/api/v3", "https://data-api.binance.vision/api/v3"];
   const STRATEGIES = [
     { id: "scalping", name: "Scalping", high: "1h", mid: "5m", low: "1m" },
@@ -322,7 +336,6 @@
   let soundEnabled = true;
   let lastAlertTime = 0;
 
-  // --- AUDIO ALERTA ---
   function playBeep() {
     if (!soundEnabled || Date.now() - lastAlertTime < 20000) return;
     lastAlertTime = Date.now();
@@ -340,16 +353,13 @@
     } catch (_) {}
   }
 
-  // --- FETCH BINANCE ---
   async function fetchKlines(symbol, interval, limit = 100) {
     for (const base of ENDPOINTS) {
       try {
         const res = await fetch(`${base}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
         if (!res.ok) continue;
         const data = await res.json();
-        return data.map(k => ({
-          time: k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4]
-        }));
+        return data.map(k => ({ time: k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4] }));
       } catch (_) {}
     }
     return null;
@@ -365,12 +375,10 @@
     return ema;
   }
 
-  // --- MOTOR DE LAS 4 REGLAS ---
   function evaluateStrategy(st) {
     const kH = klinesCache[st.high], kM = klinesCache[st.mid], kL = klinesCache[st.low];
     if (!kH || !kM || !kL) return null;
 
-    // Regla 1: Dirección en temporalidad mayor
     const rec = kH.slice(-30);
     const half = Math.floor(rec.length / 2);
     const h1 = Math.max(...rec.slice(0, half).map(c => c.high));
@@ -386,7 +394,6 @@
       else if (h2 < h1 && l2 < l1) direction = "BAJISTA";
     }
 
-    // Regla 2: Fibonacci en temporalidad intermedia
     const winM = kM.slice(-40);
     const swH = Math.max(...winM.map(c => c.high));
     const swL = Math.min(...winM.map(c => c.low));
@@ -395,7 +402,6 @@
     const fiboPct = direction === "BAJISTA" ? ((curM - swL) / imp) * 100 : ((swH - curM) / imp) * 100;
     const fiboOk = fiboPct >= 35 && fiboPct <= 65;
 
-    // Regla 4: EMA 50 en temporalidad menor
     const closesL = kL.map(c => c.close);
     const ema50 = calcEMA(closesL, 50);
     const lastClose = closesL[closesL.length - 1];
@@ -409,7 +415,6 @@
     if (emaOk) prob += 30;
     if (direction === "RANGO") prob = Math.min(prob, 20);
 
-    // Niveles estructurales
     const entry = lastClose;
     const stopLoss = direction === "BAJISTA"
       ? Math.max(...kL.slice(-10).map(c => c.high)) * 1.001
@@ -423,7 +428,6 @@
     };
   }
 
-  // --- RENDERIZADO ---
   function renderCards() {
     const container = document.getElementById("cardsContainer");
     container.innerHTML = "";
@@ -432,7 +436,6 @@
       const res = evaluateStrategy(st);
       if (!res) return;
       latestResults[st.id] = res;
-
       if (res.prob >= 80) playBeep();
 
       let badgeClass = "wait", badgeText = "ESPERAR CONFIRMACIÓN";
@@ -482,7 +485,6 @@
     const res = latestResults[styleId];
     if (!res) return;
 
-    // Sincronizar SL% con calculadora
     document.getElementById("slPct").value = res.slPct;
     updateRiskCalc();
 
@@ -506,9 +508,7 @@
     const W = rect.width, H = rect.height;
     ctx.clearRect(0, 0, W, H);
 
-    const highs = candles.map(c => c.high);
-    const lows = candles.map(c => c.low);
-    const maxP = Math.max(...highs), minP = Math.min(...lows);
+    const maxP = Math.max(...candles.map(c => c.high)), minP = Math.min(...candles.map(c => c.low));
     const pad = (maxP - minP) * 0.12 || 1;
     const topP = maxP + pad, botP = minP - pad;
     const toY = p => H - ((p - botP) / (topP - botP)) * H;
@@ -528,7 +528,6 @@
       ctx.fillRect(x - step * 0.28, Math.min(yOpen, yClose), step * 0.56, Math.max(Math.abs(yClose - yOpen), 2));
     });
 
-    // Curva EMA 50
     const emaSlice = res.emaSeries.slice(-candles.length);
     if (emaSlice.length > 1) {
       ctx.strokeStyle = "#f5b700";
@@ -543,7 +542,6 @@
     }
   }
 
-  // --- CALCULADORA Y BITÁCORA ---
   function updateRiskCalc() {
     const risk = parseFloat(document.getElementById("riskUsd").value) || 0;
     const sl = parseFloat(document.getElementById("slPct").value) || 0;
@@ -551,28 +549,61 @@
     document.getElementById("capitalResult").textContent = `$${cap.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
   }
 
-  function renderLogs() {
-    const logs = JSON.parse(localStorage.getItem("scanner_logs") || "[]");
+  // --- BITÁCORA EN VIVO DESDE SUPABASE ---
+  async function loadCloudBitacora() {
     const list = document.getElementById("logList");
-    if (!logs.length) {
-      list.innerHTML = `<div style="color:var(--muted); font-size:13px; text-align:center; padding:24px;">Aún no guardaste ningún setup.</div>`;
+    if (!SUPABASE_URL.startsWith("http") || SUPABASE_ANON_KEY.includes("TU_ANON")) {
+      list.innerHTML = `<div style="color:var(--yellow); font-size:13px; padding:16px; background:var(--card); border-radius:12px;">Configurá <b>SUPABASE_URL</b> y <b>SUPABASE_ANON_KEY</b> en index.html para ver las señales automáticas del bot.</div>`;
       return;
     }
-    list.innerHTML = logs.map(l => `
-      <div class="log-item">
-        <div>
-          <strong>${l.symbol} · ${l.style}</strong>
-          <div style="color:var(--muted); margin-top:2px;">${l.date} · SL ${l.slPct}%</div>
-        </div>
-        <div style="text-align:right;">
-          <strong style="color:var(--green)">$${l.capital}</strong>
-          <div style="color:var(--muted); font-size:11px;">Riesgo $${l.risk}</div>
-        </div>
-      </div>
-    `).join("");
+
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/senales_bot?select=*&order=created_at.desc&limit=50`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+      });
+      const rows = await res.json();
+
+      const closed = rows.filter(r => r.status === "GANADA" || r.status === "PERDIDA");
+      const won = closed.filter(r => r.status === "GANADA");
+      const lost = closed.filter(r => r.status === "PERDIDA");
+      const winRate = closed.length ? ((won.length / closed.length) * 100).toFixed(1) + "%" : "0%";
+
+      const calcStratWR = (filterFn) => {
+        const sub = closed.filter(filterFn);
+        if (!sub.length) return "--%";
+        return ((sub.filter(r => r.status === "GANADA").length / sub.length) * 100).toFixed(0) + "%";
+      };
+
+      document.getElementById("kpiWinRate").textContent = winRate;
+      document.getElementById("kpiRecord").textContent = `${won.length}G / ${lost.length}P`;
+      document.getElementById("kpiScalp").textContent = calcStratWR(r => r.strategy === "SCALPING");
+      document.getElementById("kpiSwingDay").textContent = calcStratWR(r => r.strategy !== "SCALPING");
+
+      if (!rows.length) {
+        list.innerHTML = `<div style="color:var(--muted); text-align:center; padding:24px;">Esperando la primera señal del bot en la nube...</div>`;
+        return;
+      }
+
+      list.innerHTML = rows.map(r => {
+        const badgeCls = r.status === "GANADA" ? "buy" : r.status === "PERDIDA" ? "sell" : "wait";
+        const statusIcon = r.status === "GANADA" ? "✅ GANADA" : r.status === "PERDIDA" ? "❌ PERDIDA" : "⏳ ABIERTA";
+        const fecha = new Date(r.created_at).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        return `
+          <div class="log-item">
+            <div>
+              <strong>${r.symbol} · ${r.strategy}</strong>
+              <div style="color:var(--muted); margin-top:3px;">${r.direction} · Entrada ${Number(r.entry).toFixed(4)} · TP ${Number(r.take_profit).toFixed(4)}</div>
+              <div style="color:var(--muted); font-size:11px; margin-top:2px;">${fecha} · R:R 1:${r.rr}</div>
+            </div>
+            <span class="badge ${badgeCls}">${statusIcon}</span>
+          </div>
+        `;
+      }).join("");
+    } catch (e) {
+      list.innerHTML = `<div style="color:var(--red); font-size:13px; padding:16px;">Error conectando con Supabase. Verificá las claves.</div>`;
+    }
   }
 
-  // --- CICLO DE ACTUALIZACIÓN ---
   async function syncMarket() {
     const intervals = ["1w", "1d", "1h", "5m", "1m"];
     const results = await Promise.all(intervals.map(tf => fetchKlines(currentSymbol, tf, 100)));
@@ -601,10 +632,9 @@
     document.getElementById(`view-${tabId}`).classList.add("active");
     document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add("active");
     if (tabId === "chart") drawChart();
-    if (tabId === "log") renderLogs();
+    if (tabId === "log") loadCloudBitacora();
   }
 
-  // Eventos UI
   document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
   document.querySelectorAll(".chip").forEach(chip => {
     chip.addEventListener("click", () => {
@@ -622,6 +652,7 @@
   });
 
   document.getElementById("refreshBtn").addEventListener("click", syncMarket);
+  document.getElementById("refreshLogBtn").addEventListener("click", loadCloudBitacora);
   document.getElementById("soundBtn").addEventListener("click", (e) => {
     soundEnabled = !soundEnabled;
     e.target.classList.toggle("active", soundEnabled);
@@ -632,28 +663,27 @@
   document.getElementById("riskUsd").addEventListener("input", updateRiskCalc);
   document.getElementById("slPct").addEventListener("input", updateRiskCalc);
 
-  document.getElementById("saveLogBtn").addEventListener("click", () => {
-    const logs = JSON.parse(localStorage.getItem("scanner_logs") || "[]");
+  document.getElementById("saveLogBtn").addEventListener("click", async () => {
     const styleId = document.getElementById("chartStyleSelect").value;
-    logs.unshift({
-      symbol: currentSymbol,
-      style: styleId.toUpperCase(),
-      date: new Date().toLocaleString(),
-      slPct: document.getElementById("slPct").value,
-      risk: document.getElementById("riskUsd").value,
-      capital: document.getElementById("capitalResult").textContent
+    const res = latestResults[styleId];
+    if (!res || !SUPABASE_URL.startsWith("http")) return;
+    await fetch(`${SUPABASE_URL}/rest/v1/senales_bot`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        symbol: currentSymbol,
+        strategy: styleId.toUpperCase(),
+        direction: res.direction === "ALCISTA" ? "COMPRA (LONG)" : "VENTA (SHORT)",
+        fibo_pct: parseFloat(res.fiboPct),
+        entry: res.entry,
+        stop_loss: res.stopLoss,
+        take_profit: res.takeProfit,
+        sl_pct: parseFloat(res.slPct),
+        rr: Number((Math.abs(res.takeProfit - res.entry) / Math.abs(res.entry - res.stopLoss)).toFixed(2)),
+        status: "ABIERTA"
+      })
     });
-    localStorage.setItem("scanner_logs", JSON.stringify(logs));
     switchTab("log");
-  });
-
-  document.getElementById("exportCsvBtn").addEventListener("click", () => {
-    const logs = JSON.parse(localStorage.getItem("scanner_logs") || "[]");
-    const csv = "Activo,Estilo,Fecha,SL%,RiesgoUSD,Capital\n" + logs.map(l => `${l.symbol},${l.style},"${l.date}",${l.slPct},${l.risk},"${l.capital}"`).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "bitacora_trading.csv";
-    a.click();
   });
 
   syncMarket();
