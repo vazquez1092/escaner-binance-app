@@ -7,11 +7,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Escáner Multitemporal Binance Pro</title>
+  <title>Escáner Multitemporal Binance Pro + IA</title>
   <style>
     :root {
       --bg: #0b0e14;
       --card: #131822;
+      --card-elev: #171e2b;
       --card-border: #1e2636;
       --text: #e6edf3;
       --muted: #8b949e;
@@ -22,10 +23,13 @@
       --yellow: #f5b700;
       --yellow-bg: rgba(245, 183, 0, 0.14);
       --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.14);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 84px; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 88px; -webkit-tap-highlight-color: transparent; }
 
     header {
       position: sticky; top: 0; z-index: 30;
@@ -46,16 +50,18 @@
     .header-actions { display: flex; gap: 6px; align-items: center; }
     .icon-btn {
       background: var(--card); border: 1px solid var(--card-border); color: var(--text);
-      padding: 7px 10px; border-radius: 9px; font-size: 13px; cursor: pointer;
+      padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .icon-btn.active { border-color: var(--green); color: var(--green); background: var(--green-bg); }
-    .icon-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .icon-btn.purple { border-color: rgba(168,85,247,0.45); color: #d8b4fe; background: var(--purple-bg); }
+    .icon-btn.danger { border-color: rgba(255,77,109,0.4); color: var(--red); background: var(--red-bg); }
+    .icon-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .install-btn {
       background: var(--green); color: #051b11; border: none; font-weight: 700;
       padding: 7px 12px; border-radius: 9px; font-size: 12px; cursor: pointer; display: none;
     }
 
-    main { max-width: 900px; margin: 0 auto; padding: 14px 16px; }
+    main { max-width: 960px; margin: 0 auto; padding: 14px 16px; }
 
     .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
@@ -64,6 +70,7 @@
       padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     .chip.active { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .chip.purple-active { background: var(--purple-bg); border-color: var(--purple); color: #e9d5ff; }
 
     .symbol-bar {
       background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
@@ -80,31 +87,54 @@
 
     .view { display: none; }
     .view.active { display: block; }
-    .section-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .section-title { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
 
     .cards-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 720px) { .cards-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 720px) { .cards-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 960px) { .cards-grid.three-col { grid-template-columns: repeat(3, 1fr); } }
 
     .strat-card {
       background: var(--card); border: 1px solid var(--card-border); border-radius: 16px;
-      padding: 15px; transition: border-color 0.2s;
+      padding: 15px; transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .strat-card.hot { border-color: var(--green); box-shadow: 0 0 20px rgba(0, 208, 132, 0.12); }
-    .strat-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
-    .strat-name { font-size: 17px; font-weight: 800; }
-    .strat-tfs { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .strat-card.hot { border-color: var(--green); box-shadow: 0 0 20px rgba(0, 208, 132, 0.14); }
+    .strat-card.draft-card {
+      border-color: var(--purple);
+      background: linear-gradient(180deg, rgba(168,85,247,0.08), var(--card) 38%);
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.14);
+    }
+    .strat-card.inactive-card { opacity: 0.72; }
+
+    .strat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .strat-name { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .strat-tfs { font-size: 11px; color: var(--muted); margin-top: 3px; }
     .prob-num { font-size: 22px; font-weight: 900; text-align: right; line-height: 1; }
     .prob-lbl { font-size: 10px; color: var(--muted); text-align: right; margin-top: 3px; }
 
-    .bar-bg { height: 7px; background: #1c2333; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 7px; border-radius: 99px; font-size: 10px; font-weight: 800; letter-spacing: 0.2px;
+    }
+    .pill.ai { background: var(--purple-bg); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.35); }
+    .pill.sys { background: var(--blue-bg); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
+    .pill.man { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(245,183,0,0.35); }
+    .pill.type { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--card-border); }
+    .pill.on { background: var(--green-bg); color: var(--green); border: 1px solid rgba(0,208,132,0.35); }
+    .pill.off { background: rgba(139,148,158,0.12); color: var(--muted); border: 1px solid rgba(139,148,158,0.25); }
+
+    .bar-bg { height: 7px; background: #1c2333; border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
     .bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease, background 0.3s; }
 
-    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
-    .m-box { background: rgba(255,255,255,0.02); border-radius: 8px; padding: 7px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .m-box { background: rgba(255,255,255,0.025); border-radius: 8px; padding: 7px; }
     .m-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
     .m-val { font-size: 12px; font-weight: 800; margin-top: 3px; }
 
-    .strat-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .strat-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge { padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; white-space: nowrap; }
     .badge.buy { background: var(--green-bg); color: var(--green); border: 1px solid rgba(0,208,132,0.3); }
     .badge.sell { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,77,109,0.3); }
@@ -113,10 +143,142 @@
 
     .link-btn { background: none; border: none; color: var(--blue); font-size: 12px; font-weight: 700; cursor: pointer; }
 
+    details.classic-wrap {
+      margin-top: 18px; background: rgba(19, 24, 34, 0.55); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 12px 14px;
+    }
+    details.classic-wrap summary {
+      cursor: pointer; font-size: 13px; font-weight: 800; color: var(--muted); list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    details.classic-wrap[open] summary { margin-bottom: 12px; color: var(--text); }
+
+    /* IA Estrategias */
+    .ai-status-bar {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px;
+    }
+    .banner-box {
+      font-size: 12px; padding: 11px 13px; border-radius: 11px; margin-bottom: 12px;
+      background: var(--card); border: 1px solid var(--card-border); line-height: 1.45;
+    }
+    .banner-box.warn { border-color: rgba(245,183,0,0.45); background: rgba(245,183,0,0.08); color: #fde68a; }
+    .banner-box.err { border-color: rgba(255,77,109,0.45); background: rgba(255,77,109,0.08); color: #fda4af; }
+    .banner-box.ok { border-color: rgba(0,208,132,0.45); background: rgba(0,208,132,0.08); color: #a7f3d0; }
+
+    .pin-bar {
+      background: var(--card-elev); border: 1px solid var(--card-border); border-radius: 12px;
+      padding: 12px; margin-bottom: 12px; display: none;
+    }
+    .pin-bar.open { display: block; }
+    .pin-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+
+    .ai-panel {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 16px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .ai-sublabel { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; margin: 10px 0 6px; display: block; }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .prompt-area {
+      width: 100%; min-height: 76px; resize: vertical;
+      background: #0b0e14; border: 1px solid var(--card-border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; outline: none; line-height: 1.4;
+    }
+    .prompt-area:focus { border-color: var(--purple); }
+    .quick-prompts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .qp-btn {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); color: var(--muted);
+      padding: 4px 9px; border-radius: 99px; font-size: 11px; cursor: pointer;
+    }
+    .qp-btn:hover { border-color: var(--purple); color: var(--text); }
+
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 12px; color: var(--text); cursor: pointer;
+    }
+    .checkbox-row input { width: 16px; height: 16px; accent-color: var(--green); }
+
+    .ai-cta-btn {
+      width: 100%; border: none; padding: 13px 16px; border-radius: 11px;
+      background: linear-gradient(135deg, #7c3aed, #3b82f6); color: #fff;
+      font-size: 14px; font-weight: 800; cursor: pointer; letter-spacing: 0.2px;
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.28);
+    }
+    .ai-cta-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .rationale-box {
+      background: rgba(168,85,247,0.07); border: 1px solid rgba(168,85,247,0.25);
+      border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.45; margin: 10px 0;
+    }
+    .pros-cons { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0; font-size: 12px; }
+    @media (min-width: 600px) { .pros-cons { grid-template-columns: 1fr 1fr; } }
+    .pc-box { background: rgba(255,255,255,0.025); border-radius: 10px; padding: 9px 11px; }
+    .pc-box ul { margin: 5px 0 0 16px; color: var(--muted); }
+    .pc-box li { margin-bottom: 3px; }
+
+    .specs-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .spec-chip {
+      background: #0d121b; border: 1px solid var(--card-border); border-radius: 7px;
+      padding: 4px 8px; font-size: 11px; color: var(--text); font-variant-numeric: tabular-nums;
+    }
+    .spec-chip b { color: var(--muted); font-weight: 600; margin-right: 3px; }
+
+    .action-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+    @media (min-width: 600px) { .action-grid { grid-template-columns: 1fr 1fr; } }
+    .btn-green {
+      background: var(--green); color: #051b11; border: none; padding: 11px 12px;
+      border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--card-elev); color: var(--text); border: 1px solid var(--card-border);
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-danger {
+      background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,77,109,0.35);
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Toggle switch */
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background: #263042;
+      transition: 0.25s; border-radius: 26px; border: 1px solid var(--card-border);
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background: #cbd5e1; transition: 0.25s; border-radius: 50%;
+    }
+    .switch input:checked + .slider { background: var(--green-bg); border-color: var(--green); }
+    .switch input:checked + .slider:before { transform: translateX(20px); background: var(--green); }
+
+    /* Editor form */
+    .editor-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+    @media (min-width: 640px) { .editor-grid { grid-template-columns: repeat(3, 1fr); } }
+    .efield label { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; font-weight: 700; }
+    .efield input, .efield select {
+      width: 100%; background: #0b0e14; border: 1px solid var(--card-border); color: var(--text);
+      padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; outline: none;
+    }
+    .efield.span-2 { grid-column: span 2; }
+    @media (min-width: 640px) { .efield.span-full { grid-column: span 3; } }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(5, 8, 13, 0.78); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto;
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 18px; padding: 18px;
+    }
+
     /* Gráfico */
     .chart-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 14px; }
     .chart-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    canvas { width: 100%; height: 320px; display: block; border-radius: 10px; background: #090c12; }
+    canvas { width: 100%; height: 330px; display: block; border-radius: 10px; background: #090c12; }
+    .chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 8px; }
     .levels-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
     .lvl-item { background: #0e131d; border: 1px solid var(--card-border); border-radius: 10px; padding: 8px 10px; }
     .lvl-item span { display: block; font-size: 10px; color: var(--muted); }
@@ -141,7 +303,7 @@
       border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
     }
 
-    /* Bitácora y Filtro por Día */
+    /* Bitácora */
     .filter-bar {
       background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
       padding: 10px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap;
@@ -174,11 +336,11 @@
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
       background: rgba(11, 14, 20, 0.96); backdrop-filter: blur(12px);
       border-top: 1px solid var(--card-border);
-      display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0 12px;
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 0 12px;
     }
     .nav-btn {
       background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
-      align-items: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer;
+      align-items: center; gap: 3px; font-size: 10px; font-weight: 700; cursor: pointer;
     }
     .nav-btn.active { color: var(--green); }
     .nav-btn span.ico { font-size: 18px; }
@@ -190,7 +352,7 @@
   <div class="brand">
     <div class="logo">📈</div>
     <div>
-      <h1>ESCÁNER MULTITEMPORAL</h1>
+      <h1>ESCÁNER BINANCE PRO</h1>
       <div class="sub-status"><span class="status-dot" id="connDot"></span><span id="connText">Conectando Binance...</span></div>
     </div>
   </div>
@@ -224,30 +386,122 @@
 
   <!-- VISTA 1: ESCÁNER -->
   <section class="view active" id="view-scanner">
-    <div class="section-title">📡 Escáner Comparativo Multitemporal</div>
-    <div class="cards-grid" id="cardsContainer"></div>
+    <div class="section-header">
+      <div class="section-title">🤖 Estrategias Activas del Bot (En Vivo)</div>
+      <button class="icon-btn purple" id="goToAiBtn">✨ Crear / Configurar IA</button>
+    </div>
+    <div class="cards-grid" id="botCardsContainer"></div>
+
+    <details class="classic-wrap">
+      <summary>
+        <span>⚡ Escáner Clásico Fibo + EMA 50 (Solo Visual: 1M / 5M / 1H)</span>
+        <span style="font-size:11px;">Mostrar / Ocultar ▾</span>
+      </summary>
+      <div class="cards-grid three-col" id="classicCardsContainer"></div>
+    </details>
   </section>
 
-  <!-- VISTA 2: GRÁFICO -->
+  <!-- VISTA 2: IA ESTRATEGIAS -->
+  <section class="view" id="view-ai">
+    <div class="ai-status-bar">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span id="botSyncStatus">🟡 Conectando con Bot Render...</span>
+        <span class="pill type" id="storageModePill">Almacenamiento: --</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="icon-btn" id="togglePinBarBtn">🔐 PIN</button>
+        <button class="icon-btn" id="syncStrategiesBtn">↻ Sincronizar</button>
+      </div>
+    </div>
+
+    <div class="pin-bar" id="pinBar">
+      <div style="font-size:12px; font-weight:700;">🔐 Clave / PIN de Administrador (Opcional en Render: variable <code>ADMIN_PIN</code>)</div>
+      <div style="font-size:11px; color:var(--muted); margin-top:3px;" id="pinHintText">
+        Si configuraste <code>ADMIN_PIN</code> en Render, ingresalo acá una sola vez (se guarda solo en tu navegador).
+      </div>
+      <div class="pin-row">
+        <input type="password" id="adminPinInput" placeholder="Ingresá tu PIN..." style="flex:1; min-width:160px; background:#0b0e14; border:1px solid var(--card-border); color:var(--text); padding:8px 10px; border-radius:8px; font-size:13px;" />
+        <button class="icon-btn active" id="savePinBtn">Guardar y Validar</button>
+        <button class="icon-btn" id="clearPinBtn">Borrar</button>
+      </div>
+      <div id="pinFeedback" style="font-size:11px; margin-top:6px;"></div>
+    </div>
+
+    <div id="aiFeedbackArea"></div>
+    <div id="storageWarningArea"></div>
+
+    <!-- GENERADOR GEMINI -->
+    <div class="ai-panel">
+      <div class="section-header" style="margin-bottom:6px;">
+        <div class="section-title">✨ Diseñar Nueva Estrategia con Gemini AI</div>
+        <span class="pill ai" id="geminiStatusPill">Gemini API</span>
+      </div>
+      <div style="font-size:12px; color:var(--muted); line-height:1.4;">
+        Pedile a Gemini que te arme una estrategia nueva. Primero la vas a ver en <b>modo borrador</b> y vos decidís si ajustarla, activarla en el bot 24/7, guardarla pausada o descartarla.
+      </div>
+
+      <span class="ai-sublabel">Estilo de trading</span>
+      <div class="pill-group" id="styleSelector">
+        <button class="chip purple-active" data-style="auto">✨ Automático (IA decide)</button>
+        <button class="chip" data-style="scalping">⚡ Scalping</button>
+        <button class="chip" data-style="intraday">☀️ Intradía</button>
+        <button class="chip" data-style="swing">🌊 Swing</button>
+        <button class="chip" data-style="reversion">🧲 Reversión Bollinger</button>
+      </div>
+
+      <span class="ai-sublabel">Perfil de riesgo</span>
+      <div class="pill-group" id="riskSelector">
+        <button class="chip" data-risk="conservador">🛡️ Conservador</button>
+        <button class="chip purple-active" data-risk="balanceado">⚖️ Balanceado</button>
+        <button class="chip" data-risk="agresivo">🔥 Agresivo</button>
+      </div>
+
+      <span class="ai-sublabel">Instrucciones para Gemini (opcional)</span>
+      <textarea id="aiUserPrompt" class="prompt-area" placeholder="Ej: Armame una estrategia en 1H de pullback a EMA 20 con menos stop loss falsos y buen ratio riesgo/beneficio..."></textarea>
+
+      <div class="quick-prompts">
+        <button class="qp-btn" data-prompt="Armá una estrategia intradía 4H->1H de pullback a EMA para entrar en retrocesos con menos falsas rupturas.">+ Pullback 1H</button>
+        <button class="qp-btn" data-prompt="Diseñá una estrategia de reversión a la media con Bandas de Bollinger para aprovechar mercados laterales donde Swing 4H no opera.">+ Reversión en rangos</button>
+        <button class="qp-btn" data-prompt="Analizá las pérdidas recientes de mi bitácora y creá una estrategia complementaria más selectiva con mejor relación R:R.">+ Corregir pérdidas</button>
+        <button class="qp-btn" data-prompt="Creá una estrategia de cruce de EMAs con confirmación MACD en 15m/1H para capturar cambios rápidos de tendencia.">+ Cruce EMA + MACD</button>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="includeHistoryChk" checked />
+        <span>Enviar a Gemini el resumen de mis últimas operaciones cerradas en Supabase</span>
+      </label>
+
+      <button class="ai-cta-btn" id="generateStrategyBtn">✨ Pedir Nueva Estrategia a Gemini</button>
+    </div>
+
+    <!-- BORRADOR DE GEMINI -->
+    <div id="draftContainer" style="display:none; margin-bottom:16px;"></div>
+
+    <!-- LISTA DE ESTRATEGIAS GUARDADAS -->
+    <div class="section-header">
+      <div class="section-title">🎛️ Mis Estrategias Configuradas <span id="activeCountBadge" class="pill on">0 activas</span></div>
+      <button class="icon-btn" id="createManualBtn">+ Nueva Manual</button>
+    </div>
+    <div class="cards-grid" id="savedStrategiesList"></div>
+  </section>
+
+  <!-- VISTA 3: GRÁFICO -->
   <section class="view" id="view-chart">
     <div class="chart-card">
       <div class="chart-controls">
-        <div class="section-title" style="margin:0;">📊 Gráfico de Ejecución + EMA 50</div>
-        <select id="chartStyleSelect" class="icon-btn">
-          <option value="scalping">Scalping (1M + EMA 50)</option>
-          <option value="day" selected>Day Trading (5M + EMA 50)</option>
-          <option value="swing">Swing Trading (1H + EMA 50)</option>
-        </select>
+        <div class="section-title" style="margin:0;">📊 Gráfico de Ejecución</div>
+        <select id="chartStyleSelect" class="icon-btn"></select>
       </div>
       <canvas id="priceCanvas"></canvas>
+      <div class="chart-legend" id="chartLegend"></div>
       <div class="levels-grid" id="chartLevels"></div>
     </div>
   </section>
 
-  <!-- VISTA 3: RIESGO -->
+  <!-- VISTA 4: RIESGO -->
   <section class="view" id="view-risk">
     <div class="calc-card">
-      <div class="section-title">🧮 Calculadora de Posición (Regla 3)</div>
+      <div class="section-title" style="margin-bottom:12px;">🧮 Calculadora de Posición (Regla 3)</div>
       <div class="form-grid">
         <div class="field">
           <label>Riesgo fijo por operación (USD)</label>
@@ -266,7 +520,7 @@
     </div>
   </section>
 
-  <!-- VISTA 4: BITÁCORA Y EFECTIVIDAD POR DÍA -->
+  <!-- VISTA 5: BITÁCORA Y EFECTIVIDAD POR DÍA -->
   <section class="view" id="view-log">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
       <div class="section-title" style="margin:0;">🏆 Efectividad y Bitácora del Bot</div>
@@ -302,11 +556,11 @@
         <strong id="kpiRecord">0G / 0P</strong>
       </div>
       <div class="kpi-card">
-        <span>Scalping Win Rate</span>
-        <strong id="kpiScalp">--%</strong>
+        <span>Balance Neto (R)</span>
+        <strong id="kpiNetR">0.00R</strong>
       </div>
       <div class="kpi-card">
-        <span>Day / Swing Win Rate</span>
+        <span>Swing / IA Win Rate</span>
         <strong id="kpiSwingDay">--%</strong>
       </div>
     </div>
@@ -315,8 +569,24 @@
   </section>
 </main>
 
+<!-- MODAL EDITOR DE ESTRATEGIA -->
+<div class="modal-backdrop" id="editorModal">
+  <div class="modal-card">
+    <div class="section-header">
+      <div class="section-title" id="editorModalTitle">⚙️ Configurar Estrategia</div>
+      <button class="icon-btn" id="closeEditorModalBtn">✕ Cerrar</button>
+    </div>
+    <div id="editorFormMount"></div>
+    <div class="action-grid" style="margin-top:16px;">
+      <button class="btn-green" id="modalSaveActiveBtn">✅ Guardar y Activar</button>
+      <button class="btn-secondary" id="modalSavePausedBtn">💾 Guardar Inactiva</button>
+    </div>
+  </div>
+</div>
+
 <nav class="bottom-nav">
   <button class="nav-btn active" data-tab="scanner"><span class="ico">📡</span>Escáner</button>
+  <button class="nav-btn" data-tab="ai"><span class="ico">🧠</span>IA Estrategias</button>
   <button class="nav-btn" data-tab="chart"><span class="ico">📊</span>Gráfico</button>
   <button class="nav-btn" data-tab="risk"><span class="ico">🧮</span>Riesgo</button>
   <button class="nav-btn" data-tab="log"><span class="ico">📒</span>Bitácora</button>
@@ -333,7 +603,7 @@
     const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0b0e14"/><path d="M36 132 L78 90 L108 114 L156 56" stroke="#00d084" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="156" cy="56" r="10" fill="#00d084"/></svg>`;
     const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
     const manifest = {
-      name: "Escáner Multitemporal Binance Pro",
+      name: "Escáner Multitemporal Binance Pro + IA",
       short_name: "Escáner Pro",
       start_url: ".",
       display: "standalone",
@@ -362,18 +632,119 @@
   })();
 
   const ENDPOINTS = ["https://api.binance.com/api/v3", "https://data-api.binance.vision/api/v3"];
-  const STRATEGIES = [
-    { id: "scalping", name: "Scalping", high: "1h", mid: "5m", low: "1m" },
-    { id: "day", name: "Day Trading", high: "1d", mid: "1h", low: "5m" },
-    { id: "swing", name: "Swing Trading", high: "1w", mid: "1d", low: "1h" }
+  const ALLOWED_TFS = ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "12h", "1d", "1w"];
+  const ENTRY_LABELS = {
+    donchian_breakout: "Ruptura Donchian",
+    ema_pullback: "Pullback EMA",
+    bollinger_reversion: "Reversión Bollinger",
+    ema_cross_momentum: "Cruce EMA + MACD",
+    fibo_ema: "Fibo + EMA"
+  };
+
+  const DEFAULT_SWING_STRATEGY = {
+    id: "swing_4h_default",
+    name: "SWING 4H",
+    description: "Trend-Following 1D -> 4H con ruptura Donchian(20), EMA 20/50, ADX >= 22 y SL 2×ATR.",
+    enabled: true,
+    is_default: true,
+    origin: "system",
+    entry_type: "donchian_breakout",
+    high_tf: "1d",
+    exec_tf: "4h",
+    use_macro_filter: true,
+    macro_ema: 50,
+    ema_fast: 20,
+    ema_slow: 50,
+    donchian_period: 20,
+    bb_period: 20,
+    bb_std: 2.0,
+    fibo_min: 38.2,
+    fibo_max: 61.8,
+    pullback_tolerance_pct: 0.6,
+    adx_min: 22.0,
+    adx_max: 100.0,
+    rsi_period: 14,
+    rsi_long_min: 52.0,
+    rsi_long_max: 72.0,
+    rsi_short_min: 28.0,
+    rsi_short_max: 48.0,
+    atr_period: 14,
+    atr_sl_mult: 2.0,
+    min_rr: 2.5,
+    min_sl_pct: 0.25,
+    cooldown_minutes: 240,
+    risk_usd: 10.0,
+    ai_rationale: "Estrategia base de alta fiabilidad en temporalidades mayores sin ruido intradía."
+  };
+
+  const CLASSIC_STRATEGIES = [
+    { id: "classic_scalping", name: "Scalping (Clásico)", high: "1h", mid: "5m", low: "1m" },
+    { id: "classic_day", name: "Day Trading (Clásico)", high: "1d", mid: "1h", low: "5m" },
+    { id: "classic_swing", name: "Swing Trading (Clásico)", high: "1w", mid: "1d", low: "1h" }
   ];
 
   let currentSymbol = "BTCUSDT";
   let klinesCache = {};
   let latestResults = {};
+  let botStrategies = loadCachedStrategies();
+  let currentDraft = null;
+  let draftMeta = { model_used: "", history_trades_analyzed: 0 };
+  let draftEditExpanded = false;
+  let editingStrategyId = null;
+  let selectedStyle = "auto";
+  let selectedRisk = "balanceado";
+  let pinRequiredByServer = false;
   let cachedSupabaseRows = [];
   let soundEnabled = true;
   let lastAlertTime = 0;
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function loadCachedStrategies() {
+    try {
+      const raw = localStorage.getItem("escaner_bot_strategies_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (_) {}
+    return [Object.assign({}, DEFAULT_SWING_STRATEGY)];
+  }
+
+  function saveCachedStrategies(list) {
+    try {
+      localStorage.setItem("escaner_bot_strategies_v1", JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function getSavedPin() {
+    return (localStorage.getItem("escaner_admin_pin") || "").trim();
+  }
+
+  function setSavedPin(pin) {
+    if (pin) localStorage.setItem("escaner_admin_pin", pin.trim());
+    else localStorage.removeItem("escaner_admin_pin");
+    updatePinButtonUI();
+  }
+
+  function updatePinButtonUI() {
+    const btn = document.getElementById("togglePinBarBtn");
+    const hasPin = Boolean(getSavedPin());
+    if (pinRequiredByServer) {
+      btn.textContent = hasPin ? "🔒 PIN Guardado" : "⚠️ Falta PIN";
+      btn.className = hasPin ? "icon-btn active" : "icon-btn danger";
+    } else {
+      btn.textContent = hasPin ? "🔐 PIN Listo" : "🔓 PIN (Opcional)";
+      btn.className = "icon-btn";
+    }
+  }
 
   function getArgDateStr(dateObj = new Date()) {
     const parts = new Intl.DateTimeFormat("en-CA", {
@@ -407,7 +778,8 @@
     } catch (_) {}
   }
 
-  async function fetchKlines(symbol, interval, limit = 100) {
+  // === INDICADORES CUANTITATIVOS (Paridad con strategy_engine.py) ===
+  async function fetchKlines(symbol, interval, limit = 220) {
     for (const base of ENDPOINTS) {
       try {
         const res = await fetch(`${base}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
@@ -420,7 +792,7 @@
   }
 
   function calcEMA(closes, period = 50) {
-    if (closes.length < period) return [];
+    if (!closes || closes.length < period || period <= 0) return [];
     const k = 2 / (period + 1);
     const ema = [closes.slice(0, period).reduce((a, b) => a + b, 0) / period];
     for (let i = period; i < closes.length; i++) {
@@ -429,7 +801,250 @@
     return ema;
   }
 
-  function evaluateStrategy(st) {
+  function calcRSI(closes, period = 14) {
+    if (!closes || closes.length < period + 1) return null;
+    const deltas = [];
+    for (let i = 1; i < closes.length; i++) deltas.push(closes[i] - closes[i - 1]);
+    const gains = deltas.map(d => Math.max(d, 0));
+    const losses = deltas.map(d => Math.abs(Math.min(d, 0)));
+    let avgGain = gains.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    let avgLoss = losses.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    for (let i = period; i < deltas.length; i++) {
+      avgGain = (avgGain * (period - 1) + gains[i]) / period;
+      avgLoss = (avgLoss * (period - 1) + losses[i]) / period;
+    }
+    if (avgLoss === 0) return 100.0;
+    const rs = avgGain / avgLoss;
+    return Number((100 - 100 / (1 + rs)).toFixed(1));
+  }
+
+  function calcATR(klines, period = 14) {
+    if (!klines || klines.length < period + 1) return null;
+    const trs = [];
+    for (let i = 1; i < klines.length; i++) {
+      const h = klines[i].high, l = klines[i].low, pc = klines[i - 1].close;
+      trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+    }
+    let atr = trs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    for (let i = period; i < trs.length; i++) {
+      atr = (atr * (period - 1) + trs[i]) / period;
+    }
+    return atr;
+  }
+
+  function calcADX(klines, period = 14) {
+    if (!klines || klines.length < period * 2 + 1) return null;
+    const trs = [], pDms = [], mDms = [];
+    for (let i = 1; i < klines.length; i++) {
+      const up = klines[i].high - klines[i - 1].high;
+      const dn = klines[i - 1].low - klines[i].low;
+      pDms.push(up > dn && up > 0 ? up : 0);
+      mDms.push(dn > up && dn > 0 ? dn : 0);
+      const h = klines[i].high, l = klines[i].low, pc = klines[i - 1].close;
+      trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+    }
+    let smTr = trs.slice(0, period).reduce((a, b) => a + b, 0);
+    let smP = pDms.slice(0, period).reduce((a, b) => a + b, 0);
+    let smM = mDms.slice(0, period).reduce((a, b) => a + b, 0);
+    const dxs = [];
+    for (let i = period; i < trs.length; i++) {
+      smTr = smTr - smTr / period + trs[i];
+      smP = smP - smP / period + pDms[i];
+      smM = smM - smM / period + mDms[i];
+      if (smTr === 0) continue;
+      const pdi = 100 * (smP / smTr);
+      const mdi = 100 * (smM / smTr);
+      if (pdi + mdi > 0) dxs.push(100 * Math.abs(pdi - mdi) / (pdi + mdi));
+    }
+    if (dxs.length < period) return null;
+    let adx = dxs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    for (let i = period; i < dxs.length; i++) {
+      adx = (adx * (period - 1) + dxs[i]) / period;
+    }
+    return Number(adx.toFixed(1));
+  }
+
+  function calcBollinger(closes, period = 20, stdMult = 2.0) {
+    if (!closes || closes.length < period) return null;
+    const win = closes.slice(-period);
+    const mid = win.reduce((a, b) => a + b, 0) / period;
+    const variance = win.reduce((a, x) => a + (x - mid) ** 2, 0) / period;
+    const std = Math.sqrt(variance);
+    return { upper: mid + stdMult * std, mid, lower: mid - stdMult * std };
+  }
+
+  function calcMACD(closes, fast = 12, slow = 26, signal = 9) {
+    if (!closes || closes.length < slow + signal) return null;
+    const ef = calcEMA(closes, fast);
+    const es = calcEMA(closes, slow);
+    if (!ef.length || !es.length) return null;
+    const offset = ef.length - es.length;
+    const macdSeries = es.map((v, i) => ef[i + offset] - v);
+    const sigSeries = calcEMA(macdSeries, signal);
+    if (!sigSeries.length) return null;
+    const m = macdSeries[macdSeries.length - 1];
+    const s = sigSeries[sigSeries.length - 1];
+    return { macd: m, signal: s, hist: m - s };
+  }
+
+  function evaluateBotStrategy(st) {
+    const kH = klinesCache[st.high_tf];
+    const kE = klinesCache[st.exec_tf];
+    if (!kE || kE.length < 55) return null;
+
+    const useMacro = st.use_macro_filter !== false;
+    const macroEmaP = Number(st.macro_ema || 50);
+    let macroBull = true, macroBear = true, macroLabel = "Libre";
+    if (useMacro) {
+      if (!kH || kH.length < macroEmaP + 2) return null;
+      const closesH = kH.map(c => c.close);
+      const emaM = calcEMA(closesH, macroEmaP);
+      if (!emaM.length) return null;
+      const pH = closesH[closesH.length - 1];
+      macroBull = pH > emaM[emaM.length - 1];
+      macroBear = pH < emaM[emaM.length - 1];
+      macroLabel = macroBull ? "ALCISTA" : macroBear ? "BAJISTA" : "NEUTRO";
+    }
+
+    const closesE = kE.map(c => c.close);
+    const emaFastP = Number(st.ema_fast || 20);
+    const emaSlowP = Number(st.ema_slow || 50);
+    const emaFast = calcEMA(closesE, emaFastP);
+    const emaSlow = calcEMA(closesE, emaSlowP);
+    const adx = calcADX(kE, 14);
+    const rsi = calcRSI(closesE, Number(st.rsi_period || 14));
+    const atr = calcATR(kE, Number(st.atr_period || 14));
+    if (!emaFast.length || !emaSlow.length || adx === null || rsi === null || !atr) return null;
+
+    const lastC = kE[kE.length - 1];
+    const prevC = kE[kE.length - 2];
+    const entry = lastC.close;
+    const efNow = emaFast[emaFast.length - 1];
+    const esNow = emaSlow[emaSlow.length - 1];
+
+    const adxOk = adx >= Number(st.adx_min || 0) && adx <= Number(st.adx_max || 100);
+    const rsiLongOk = rsi >= Number(st.rsi_long_min) && rsi <= Number(st.rsi_long_max);
+    const rsiShortOk = rsi >= Number(st.rsi_short_min) && rsi <= Number(st.rsi_short_max);
+
+    let triggerLong = false, triggerShort = false;
+    let triggerText = ENTRY_LABELS[st.entry_type] || st.entry_type;
+    let overlayBands = null;
+
+    if (st.entry_type === "donchian_breakout") {
+      const n = Number(st.donchian_period || 20);
+      const lb = kE.slice(-(n + 1), -1);
+      const dH = Math.max(...lb.map(c => c.high));
+      const dL = Math.min(...lb.map(c => c.low));
+      overlayBands = { upper: dH, lower: dL, label: `Donchian(${n})` };
+      triggerLong = efNow > esNow && entry > dH;
+      triggerShort = efNow < esNow && entry < dL;
+      triggerText = triggerLong ? `Ruptura ↑ Donchian(${n})` : triggerShort ? `Ruptura ↓ Donchian(${n})` : `Esperando Donchian(${n})`;
+    } else if (st.entry_type === "ema_pullback") {
+      const tol = Number(st.pullback_tolerance_pct || 0.6) / 100;
+      const touchL = Math.min(prevC.low, lastC.low) <= efNow * (1 + tol);
+      const touchS = Math.max(prevC.high, lastC.high) >= efNow * (1 - tol);
+      triggerLong = efNow > esNow && touchL && lastC.close > lastC.open && entry > efNow;
+      triggerShort = efNow < esNow && touchS && lastC.close < lastC.open && entry < efNow;
+      triggerText = (triggerLong || triggerShort) ? `Rechazo EMA ${emaFastP} ✓` : `Buscando toque EMA ${emaFastP}`;
+    } else if (st.entry_type === "bollinger_reversion") {
+      const bb = calcBollinger(closesE, Number(st.bb_period || 20), Number(st.bb_std || 2.0));
+      if (bb) {
+        overlayBands = { upper: bb.upper, mid: bb.mid, lower: bb.lower, label: `BB(${st.bb_period})` };
+        const pLow = Math.min(prevC.low, lastC.low) <= bb.lower;
+        const pHigh = Math.max(prevC.high, lastC.high) >= bb.upper;
+        triggerLong = pLow && entry > bb.lower && lastC.close > lastC.open;
+        triggerShort = pHigh && entry < bb.upper && lastC.close < lastC.open;
+        triggerText = triggerLong ? "Rebote Banda Inf ✓" : triggerShort ? "Rechazo Banda Sup ✓" : "Dentro de Bandas";
+      }
+    } else if (st.entry_type === "ema_cross_momentum") {
+      const macd = calcMACD(closesE);
+      if (emaFast.length >= 3 && emaSlow.length >= 3 && macd) {
+        const bCross = efNow > esNow && (emaFast[emaFast.length - 2] <= emaSlow[emaSlow.length - 2] || emaFast[emaFast.length - 3] <= emaSlow[emaSlow.length - 3]);
+        const sCross = efNow < esNow && (emaFast[emaFast.length - 2] >= emaSlow[emaSlow.length - 2] || emaFast[emaFast.length - 3] >= emaSlow[emaSlow.length - 3]);
+        triggerLong = bCross && macd.hist > 0;
+        triggerShort = sCross && macd.hist < 0;
+        triggerText = triggerLong ? "Cruce Alcista + MACD ✓" : triggerShort ? "Cruce Bajista + MACD ✓" : `MACD ${macd.hist >= 0 ? "+" : "-"} | Sin cruce`;
+      }
+    } else if (st.entry_type === "fibo_ema") {
+      const win = kE.slice(-40);
+      const swH = Math.max(...win.map(c => c.high));
+      const swL = Math.min(...win.map(c => c.low));
+      const imp = swH - swL || 1;
+      const rL = ((swH - entry) / imp) * 100;
+      const rS = ((entry - swL) / imp) * 100;
+      const fMin = Number(st.fibo_min || 38.2), fMax = Number(st.fibo_max || 61.8);
+      triggerLong = entry > esNow && rL >= fMin && rL <= fMax;
+      triggerShort = entry < esNow && rS >= fMin && rS <= fMax;
+      const shownFibo = (macroBull && !macroBear) ? rL : rS;
+      triggerText = (triggerLong || triggerShort) ? `Fibo ${shownFibo.toFixed(1)}% ✓` : `Fibo ${shownFibo.toFixed(1)}%`;
+    }
+
+    const isLong = macroBull && adxOk && triggerLong && rsiLongOk;
+    const isShort = macroBear && adxOk && triggerShort && rsiShortOk;
+
+    let bias = "RANGO";
+    if (isLong) bias = "ALCISTA";
+    else if (isShort) bias = "BAJISTA";
+    else if (useMacro) bias = macroBull ? "ALCISTA" : "BAJISTA";
+    else bias = efNow >= esNow ? "ALCISTA" : "BAJISTA";
+
+    const atrMult = Number(st.atr_sl_mult || 2.0);
+    const rrTarget = Number(st.min_rr || 2.5);
+    const riskDist = atr * atrMult;
+    const rewardDist = riskDist * rrTarget;
+    const isDirLong = bias !== "BAJISTA";
+    const stopLoss = isDirLong ? entry - riskDist : entry + riskDist;
+    const takeProfit = isDirLong ? entry + rewardDist : entry - rewardDist;
+    const slPct = (riskDist / entry) * 100;
+    const slOk = slPct >= Number(st.min_sl_pct || 0.25);
+
+    const signalTriggered = (isLong || isShort) && slOk;
+
+    // Puntuación de proximidad (0-100%)
+    let prob = 0;
+    if (signalTriggered) {
+      prob = 100;
+    } else {
+      if (useMacro) prob += 25;
+      else prob += 15;
+      if (adxOk) prob += 25;
+      if ((isDirLong && efNow > esNow) || (!isDirLong && efNow < esNow)) prob += 15;
+      if ((isDirLong && rsiLongOk) || (!isDirLong && rsiShortOk)) prob += 15;
+      if (triggerLong || triggerShort) prob += 15;
+      if (!adxOk) prob = Math.min(prob, 45);
+    }
+
+    return {
+      id: st.id,
+      name: st.name,
+      origin: st.origin || "system",
+      entryType: st.entry_type,
+      high: st.high_tf,
+      low: st.exec_tf,
+      direction: bias,
+      macroLabel,
+      adx,
+      adxOk,
+      rsi,
+      rsiOk: isDirLong ? rsiLongOk : rsiShortOk,
+      triggerText,
+      signalTriggered,
+      prob,
+      entry,
+      stopLoss,
+      takeProfit,
+      slPct: slPct.toFixed(2),
+      rr: rrTarget,
+      emaFastSeries: emaFast,
+      emaSlowSeries: emaSlow,
+      emaFastPeriod: emaFastP,
+      emaSlowPeriod: emaSlowP,
+      overlayBands,
+      isBotStrategy: true
+    };
+  }
+
+  function evaluateClassicStrategy(st) {
     const kH = klinesCache[st.high], kM = klinesCache[st.mid], kL = klinesCache[st.low];
     if (!kH || !kM || !kL) return null;
 
@@ -478,19 +1093,85 @@
 
     return {
       ...st, direction, fiboPct: fiboPct.toFixed(1), fiboOk, emaOk, prob,
-      entry, stopLoss, takeProfit, slPct: slPct.toFixed(2), emaSeries: ema50
+      entry, stopLoss, takeProfit, slPct: slPct.toFixed(2),
+      emaSlowSeries: ema50, emaSlowPeriod: 50, isBotStrategy: false
     };
   }
 
+  // === RENDERIZADO ESCÁNER ===
   function renderCards() {
-    const container = document.getElementById("cardsContainer");
-    container.innerHTML = "";
+    latestResults = {};
+    const botContainer = document.getElementById("botCardsContainer");
+    botContainer.innerHTML = "";
 
-    STRATEGIES.forEach(st => {
-      const res = evaluateStrategy(st);
+    const enabledBotStrats = botStrategies.filter(s => s.enabled);
+    if (!enabledBotStrats.length) {
+      botContainer.innerHTML = `
+        <div class="strat-card" style="grid-column:1/-1; text-align:center; padding:22px;">
+          <div style="font-size:14px; font-weight:800; margin-bottom:6px;">⏸️ No hay estrategias activas en el bot</div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">Activá una estrategia existente o pedile a Gemini AI que diseñe una nueva.</div>
+          <button class="btn-green" onclick="switchTab('ai')">🧠 Ir a IA Estrategias</button>
+        </div>
+      `;
+    } else {
+      enabledBotStrats.forEach(st => {
+        const res = evaluateBotStrategy(st);
+        if (!res) {
+          const loadingCard = document.createElement("div");
+          loadingCard.className = "strat-card";
+          loadingCard.innerHTML = `<div class="strat-name">${escapeHtml(st.name)}</div><div class="strat-tfs" style="margin-top:6px;">Cargando velas ${st.high_tf.toUpperCase()} / ${st.exec_tf.toUpperCase()}...</div>`;
+          botContainer.appendChild(loadingCard);
+          return;
+        }
+        latestResults[st.id] = res;
+        if (res.signalTriggered) playBeep();
+
+        let badgeClass = "wait", badgeText = "ESPERAR GATILLO";
+        if (!res.adxOk) { badgeClass = "block"; badgeText = `ADX FUERA (${res.adx})`; }
+        else if (res.signalTriggered && res.direction === "ALCISTA") { badgeClass = "buy"; badgeText = "🚀 INGRESAR COMPRA"; }
+        else if (res.signalTriggered && res.direction === "BAJISTA") { badgeClass = "sell"; badgeText = "🚀 INGRESAR VENTA"; }
+
+        const barColor = res.signalTriggered ? "var(--green)" : res.prob >= 60 ? "var(--yellow)" : "var(--muted)";
+        const dirColor = res.direction === "ALCISTA" ? "var(--green)" : res.direction === "BAJISTA" ? "var(--red)" : "var(--muted)";
+        const originPill = st.origin === "gemini"
+          ? `<span class="pill ai">🤖 Gemini IA</span>`
+          : st.origin === "manual" ? `<span class="pill man">✍️ Manual</span>` : `<span class="pill sys">🛡️ Base</span>`;
+
+        const card = document.createElement("div");
+        card.className = `strat-card ${res.signalTriggered ? "hot" : ""}`;
+        card.innerHTML = `
+          <div class="strat-head">
+            <div>
+              <div class="strat-name">${escapeHtml(st.name)} ${originPill}</div>
+              <div class="strat-tfs">${st.high_tf.toUpperCase()} → ${st.exec_tf.toUpperCase()} · ${escapeHtml(ENTRY_LABELS[st.entry_type] || st.entry_type)} · R:R 1:${st.min_rr}</div>
+            </div>
+            <div>
+              <div class="prob-num" style="color:${barColor}">${res.prob}%</div>
+              <div class="prob-lbl">${res.signalTriggered ? "SEÑAL ACTIVA" : "Alineación"}</div>
+            </div>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${res.prob}%; background:${barColor};"></div></div>
+          <div class="metrics">
+            <div class="m-box"><div class="m-lbl">Sesgo (${st.high_tf.toUpperCase()})</div><div class="m-val" style="color:${dirColor}">${res.direction}</div></div>
+            <div class="m-box"><div class="m-lbl">ADX / RSI</div><div class="m-val" style="color:${res.adxOk && res.rsiOk ? 'var(--green)' : 'var(--text)'}">${res.adx} · ${res.rsi}</div></div>
+            <div class="m-box"><div class="m-lbl">Gatillo (${st.exec_tf.toUpperCase()})</div><div class="m-val" style="color:${res.signalTriggered ? 'var(--green)' : 'var(--yellow)'}">${escapeHtml(res.triggerText)}</div></div>
+          </div>
+          <div class="strat-foot">
+            <span class="badge ${badgeClass}">${badgeText}</span>
+            <button class="link-btn" onclick="openChartFor('${escapeHtml(st.id)}')">Ver gráfico →</button>
+          </div>
+        `;
+        botContainer.appendChild(card);
+      });
+    }
+
+    // Escáner clásico secundario
+    const classicContainer = document.getElementById("classicCardsContainer");
+    classicContainer.innerHTML = "";
+    CLASSIC_STRATEGIES.forEach(st => {
+      const res = evaluateClassicStrategy(st);
       if (!res) return;
       latestResults[st.id] = res;
-      if (res.prob >= 80) playBeep();
 
       let badgeClass = "wait", badgeText = "ESPERAR CONFIRMACIÓN";
       if (res.direction === "RANGO") { badgeClass = "block"; badgeText = "NO OPERAR (RANGO)"; }
@@ -505,7 +1186,7 @@
       card.innerHTML = `
         <div class="strat-head">
           <div>
-            <div class="strat-name">${res.name}</div>
+            <div class="strat-name">${escapeHtml(res.name)}</div>
             <div class="strat-tfs">${res.high.toUpperCase()} → ${res.mid.toUpperCase()} → ${res.low.toUpperCase()}</div>
           </div>
           <div>
@@ -521,39 +1202,75 @@
         </div>
         <div class="strat-foot">
           <span class="badge ${badgeClass}">${badgeText}</span>
-          <button class="link-btn" onclick="openChartFor('${res.id}')">Ver gráfico →</button>
+          <button class="link-btn" onclick="openChartFor('${escapeHtml(res.id)}')">Ver gráfico →</button>
         </div>
       `;
-      container.appendChild(card);
+      classicContainer.appendChild(card);
     });
+
+    populateChartSelector();
+    if (currentDraft) renderDraftCard();
+  }
+
+  function populateChartSelector() {
+    const sel = document.getElementById("chartStyleSelect");
+    const prevVal = sel.value;
+    const opts = [];
+    botStrategies.forEach(s => {
+      const tag = s.origin === "gemini" ? "🤖" : s.origin === "manual" ? "✍️" : "🛡️";
+      const stFlag = s.enabled ? "" : " (Pausada)";
+      opts.push(`<option value="${escapeHtml(s.id)}">${tag} ${escapeHtml(s.name)} (${s.exec_tf.toUpperCase()})${stFlag}</option>`);
+    });
+    CLASSIC_STRATEGIES.forEach(c => {
+      opts.push(`<option value="${escapeHtml(c.id)}">⚡ ${escapeHtml(c.name)} (${c.low.toUpperCase()})</option>`);
+    });
+    sel.innerHTML = opts.join("");
+    if (prevVal && [...sel.options].some(o => o.value === prevVal)) {
+      sel.value = prevVal;
+    }
   }
 
   function openChartFor(styleId) {
-    document.getElementById("chartStyleSelect").value = styleId;
+    populateChartSelector();
+    const sel = document.getElementById("chartStyleSelect");
+    if ([...sel.options].some(o => o.value === styleId)) sel.value = styleId;
     switchTab("chart");
     drawChart();
   }
 
   function drawChart() {
     const styleId = document.getElementById("chartStyleSelect").value;
-    const res = latestResults[styleId];
+    let res = latestResults[styleId];
+    if (!res) {
+      const botSt = botStrategies.find(s => s.id === styleId);
+      if (botSt) res = evaluateBotStrategy(botSt);
+    }
     if (!res) return;
 
     document.getElementById("slPct").value = res.slPct;
     updateRiskCalc();
 
     document.getElementById("chartLevels").innerHTML = `
-      <div class="lvl-item"><span>Entrada</span><strong>${res.entry.toFixed(4)}</strong></div>
+      <div class="lvl-item"><span>Entrada (${res.low.toUpperCase()})</span><strong>${res.entry.toFixed(4)}</strong></div>
       <div class="lvl-item"><span>Stop Loss (-${res.slPct}%)</span><strong style="color:var(--red)">${res.stopLoss.toFixed(4)}</strong></div>
       <div class="lvl-item"><span>Take Profit</span><strong style="color:var(--green)">${res.takeProfit.toFixed(4)}</strong></div>
     `;
 
-    const candles = (klinesCache[res.low] || []).slice(-45);
+    const legendItems = [];
+    if (res.emaFastPeriod) legendItems.push(`<span style="color:#3b82f6;">━ EMA ${res.emaFastPeriod}</span>`);
+    if (res.emaSlowPeriod) legendItems.push(`<span style="color:#f5b700;">━ EMA ${res.emaSlowPeriod}</span>`);
+    if (res.overlayBands) legendItems.push(`<span style="color:#a855f7;">┄ ${escapeHtml(res.overlayBands.label)}</span>`);
+    legendItems.push(`<span style="color:#00d084;">┄ TP</span>`);
+    legendItems.push(`<span style="color:#ff4d6d;">┄ SL</span>`);
+    document.getElementById("chartLegend").innerHTML = legendItems.join("");
+
+    const candles = (klinesCache[res.low] || []).slice(-50);
     if (!candles.length) return;
 
     const canvas = document.getElementById("priceCanvas");
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     canvas.width = rect.width * dpr;
     canvas.height = rect.height * dpr;
     const ctx = canvas.getContext("2d");
@@ -562,11 +1279,46 @@
     const W = rect.width, H = rect.height;
     ctx.clearRect(0, 0, W, H);
 
-    const maxP = Math.max(...candles.map(c => c.high)), minP = Math.min(...candles.map(c => c.low));
-    const pad = (maxP - minP) * 0.12 || 1;
+    const allHighs = candles.map(c => c.high);
+    const allLows = candles.map(c => c.low);
+    if (res.overlayBands) {
+      allHighs.push(res.overlayBands.upper);
+      allLows.push(res.overlayBands.lower);
+    }
+    const maxP = Math.max(...allHighs, res.stopLoss, res.takeProfit);
+    const minP = Math.min(...allLows, res.stopLoss, res.takeProfit);
+    const pad = (maxP - minP) * 0.1 || 1;
     const topP = maxP + pad, botP = minP - pad;
     const toY = p => H - ((p - botP) / (topP - botP)) * H;
 
+    // Bandas opcionales (Donchian / Bollinger)
+    if (res.overlayBands) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.55)";
+      ctx.lineWidth = 1.2;
+      [res.overlayBands.upper, res.overlayBands.lower].forEach(lvl => {
+        ctx.beginPath(); ctx.moveTo(0, toY(lvl)); ctx.lineTo(W, toY(lvl)); ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // Líneas de TP y SL
+    const drawHLine = (price, color) => {
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, toY(price));
+      ctx.lineTo(W, toY(price));
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawHLine(res.takeProfit, "rgba(0, 208, 132, 0.7)");
+    drawHLine(res.stopLoss, "rgba(255, 77, 109, 0.7)");
+
+    // Velas
     const step = W / candles.length;
     candles.forEach((c, i) => {
       const x = i * step + step * 0.5;
@@ -577,25 +1329,625 @@
       ctx.moveTo(x, toY(c.high));
       ctx.lineTo(x, toY(c.low));
       ctx.stroke();
-
       const yOpen = toY(c.open), yClose = toY(c.close);
       ctx.fillRect(x - step * 0.28, Math.min(yOpen, yClose), step * 0.56, Math.max(Math.abs(yClose - yOpen), 2));
     });
 
-    const emaSlice = res.emaSeries.slice(-candles.length);
-    if (emaSlice.length > 1) {
-      ctx.strokeStyle = "#f5b700";
+    const drawLineSeries = (series, color) => {
+      if (!series || series.length < 2) return;
+      const sl = series.slice(-candles.length);
+      ctx.strokeStyle = color;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      emaSlice.forEach((val, i) => {
-        const x = (candles.length - emaSlice.length + i) * step + step * 0.5;
+      sl.forEach((val, i) => {
+        const x = (candles.length - sl.length + i) * step + step * 0.5;
         if (i === 0) ctx.moveTo(x, toY(val));
         else ctx.lineTo(x, toY(val));
       });
       ctx.stroke();
+    };
+    drawLineSeries(res.emaFastSeries, "#3b82f6");
+    drawLineSeries(res.emaSlowSeries, "#f5b700");
+  }
+
+  // === API RENDER + GESTIÓN DE ESTRATEGIAS GEMINI ===
+  function botHeaders() {
+    const h = { "Content-Type": "application/json" };
+    const pin = getSavedPin();
+    if (pin) h["X-Admin-Pin"] = pin;
+    return h;
+  }
+
+  function showAiFeedback(msg, kind = "ok") {
+    const el = document.getElementById("aiFeedbackArea");
+    if (!msg) { el.innerHTML = ""; return; }
+    el.innerHTML = `<div class="banner-box ${kind}">${escapeHtml(msg)}</div>`;
+  }
+
+  function showStorageWarning(warning) {
+    const el = document.getElementById("storageWarningArea");
+    if (!warning) { el.innerHTML = ""; return; }
+    const sqlCmd = "ALTER TABLE bot_config ADD COLUMN IF NOT EXISTS strategies_json jsonb;";
+    el.innerHTML = `
+      <div class="banner-box warn">
+        ⚠️ <b>Persistencia Supabase:</b> ${escapeHtml(warning)}
+        <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <code style="background:#0b0e14; padding:5px 8px; border-radius:6px; font-size:11px; color:#e6edf3;">${sqlCmd}</code>
+          <button class="icon-btn" onclick="copySqlHint()">📋 Copiar SQL</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function copySqlHint() {
+    const sqlCmd = "ALTER TABLE bot_config ADD COLUMN IF NOT EXISTS strategies_json jsonb;";
+    navigator.clipboard?.writeText(sqlCmd).then(() => showAiFeedback("SQL copiado. Pegalo y ejecutalo en el SQL Editor de Supabase.", "ok"));
+  }
+
+  async function fetchStrategiesFromBot(silent = false) {
+    const statusEl = document.getElementById("botSyncStatus");
+    const storagePill = document.getElementById("storageModePill");
+    const geminiPill = document.getElementById("geminiStatusPill");
+    if (!silent) statusEl.textContent = "🟡 Sincronizando con Render...";
+
+    try {
+      const r = await fetch(`${RENDER_BOT_URL}/api/strategies`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      if (data.ok && Array.isArray(data.strategies)) {
+        botStrategies = data.strategies;
+        saveCachedStrategies(botStrategies);
+        pinRequiredByServer = Boolean(data.pin_required);
+        updatePinButtonUI();
+
+        statusEl.textContent = `🟢 Bot Render conectado (Ciclos: ${data.stats?.cycles ?? 0})`;
+        storagePill.textContent = data.storage_mode === "supabase" ? "☁️ Supabase" : "💾 Local Render";
+        geminiPill.textContent = data.gemini_configured ? "🤖 Gemini Listo" : "⚠️ Falta GEMINI_API_KEY";
+        showStorageWarning(data.storage_warning || "");
+
+        renderSavedStrategies();
+        syncMarket();
+        return;
+      }
+    } catch (err) {
+      statusEl.textContent = "🟡 Bot durmiendo / offline (leyendo caché)";
+      await fallbackReadStrategiesFromSupabase();
+    }
+    renderSavedStrategies();
+  }
+
+  async function fallbackReadStrategiesFromSupabase() {
+    try {
+      const urlClean = (SUPABASE_URL || "").trim().replace(/\/$/, "");
+      const keyClean = (SUPABASE_ANON_KEY || "").trim();
+      const res = await fetch(`${urlClean}/rest/v1/bot_config?id=eq.1&select=strategies_json`, {
+        headers: { apikey: keyClean }
+      });
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0] && Array.isArray(rows[0].strategies_json) && rows[0].strategies_json.length) {
+        botStrategies = rows[0].strategies_json;
+        saveCachedStrategies(botStrategies);
+      }
+    } catch (_) {}
+  }
+
+  function buildStrategyEditorHTML(st, prefix) {
+    const tfOptions = (selected) => ALLOWED_TFS.map(tf =>
+      `<option value="${tf}" ${tf === selected ? "selected" : ""}>${tf.toUpperCase()}</option>`
+    ).join("");
+    const typeOptions = Object.entries(ENTRY_LABELS).map(([k, lbl]) =>
+      `<option value="${k}" ${k === st.entry_type ? "selected" : ""}>${escapeHtml(lbl)}</option>`
+    ).join("");
+
+    return `
+      <div class="editor-grid" data-editor-prefix="${prefix}">
+        <div class="efield span-2">
+          <label>Nombre de estrategia</label>
+          <input type="text" id="${prefix}_name" value="${escapeHtml(st.name)}" maxlength="40" />
+        </div>
+        <div class="efield">
+          <label>Tipo de gatillo</label>
+          <select id="${prefix}_entry_type">${typeOptions}</select>
+        </div>
+        <div class="efield">
+          <label>Temporalidad Mayor</label>
+          <select id="${prefix}_high_tf">${tfOptions(st.high_tf)}</select>
+        </div>
+        <div class="efield">
+          <label>Temporalidad Ejecución</label>
+          <select id="${prefix}_exec_tf">${tfOptions(st.exec_tf)}</select>
+        </div>
+        <div class="efield">
+          <label>Filtro Macro EMA</label>
+          <select id="${prefix}_use_macro_filter">
+            <option value="true" ${st.use_macro_filter !== false ? "selected" : ""}>Activado</option>
+            <option value="false" ${st.use_macro_filter === false ? "selected" : ""}>Desactivado (Libre)</option>
+          </select>
+        </div>
+        <div class="efield">
+          <label>EMA Macro</label>
+          <input type="number" id="${prefix}_macro_ema" value="${st.macro_ema}" min="10" max="200" />
+        </div>
+        <div class="efield">
+          <label>EMA Rápida</label>
+          <input type="number" id="${prefix}_ema_fast" value="${st.ema_fast}" min="5" max="80" />
+        </div>
+        <div class="efield">
+          <label>EMA Lenta</label>
+          <input type="number" id="${prefix}_ema_slow" value="${st.ema_slow}" min="10" max="200" />
+        </div>
+        <div class="efield">
+          <label>Donchian (velas)</label>
+          <input type="number" id="${prefix}_donchian_period" value="${st.donchian_period}" min="5" max="60" />
+        </div>
+        <div class="efield">
+          <label>Bollinger Período / σ</label>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="${prefix}_bb_period" value="${st.bb_period}" min="10" max="50" />
+            <input type="number" id="${prefix}_bb_std" value="${st.bb_std}" step="0.1" min="1.2" max="3.5" />
+          </div>
+        </div>
+        <div class="efield">
+          <label>Fibo Mín / Máx (%)</label>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="${prefix}_fibo_min" value="${st.fibo_min}" step="0.1" min="20" max="55" />
+            <input type="number" id="${prefix}_fibo_max" value="${st.fibo_max}" step="0.1" min="45" max="78.6" />
+          </div>
+        </div>
+        <div class="efield">
+          <label>ADX Mínimo / Máximo</label>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="${prefix}_adx_min" value="${st.adx_min}" step="1" min="0" max="45" />
+            <input type="number" id="${prefix}_adx_max" value="${st.adx_max}" step="1" min="15" max="100" />
+          </div>
+        </div>
+        <div class="efield">
+          <label>RSI Compra (Mín / Máx)</label>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="${prefix}_rsi_long_min" value="${st.rsi_long_min}" step="1" min="5" max="75" />
+            <input type="number" id="${prefix}_rsi_long_max" value="${st.rsi_long_max}" step="1" min="25" max="90" />
+          </div>
+        </div>
+        <div class="efield">
+          <label>RSI Venta (Mín / Máx)</label>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="${prefix}_rsi_short_min" value="${st.rsi_short_min}" step="1" min="10" max="75" />
+            <input type="number" id="${prefix}_rsi_short_max" value="${st.rsi_short_max}" step="1" min="25" max="95" />
+          </div>
+        </div>
+        <div class="efield">
+          <label>SL Multiplicador ATR</label>
+          <input type="number" id="${prefix}_atr_sl_mult" value="${st.atr_sl_mult}" step="0.1" min="0.8" max="4.5" />
+        </div>
+        <div class="efield">
+          <label>Ratio R:R Objetivo</label>
+          <input type="number" id="${prefix}_min_rr" value="${st.min_rr}" step="0.1" min="1.1" max="5.0" />
+        </div>
+        <div class="efield">
+          <label>Tolerancia Pullback %</label>
+          <input type="number" id="${prefix}_pullback_tolerance_pct" value="${st.pullback_tolerance_pct}" step="0.1" min="0.1" max="3.0" />
+        </div>
+        <div class="efield">
+          <label>Cooldown (minutos)</label>
+          <input type="number" id="${prefix}_cooldown_minutes" value="${st.cooldown_minutes}" step="5" min="10" max="1440" />
+        </div>
+        <div class="efield">
+          <label>Riesgo por Trade (USD)</label>
+          <input type="number" id="${prefix}_risk_usd" value="${st.risk_usd}" step="1" min="1" max="1000" />
+        </div>
+        <div class="efield">
+          <label>SL Mínimo (%)</label>
+          <input type="number" id="${prefix}_min_sl_pct" value="${st.min_sl_pct}" step="0.05" min="0.1" max="2.5" />
+        </div>
+        <div class="efield span-2 span-full">
+          <label>Descripción</label>
+          <input type="text" id="${prefix}_description" value="${escapeHtml(st.description || '')}" maxlength="260" />
+        </div>
+      </div>
+    `;
+  }
+
+  function readStrategyFromEditor(baseObj, prefix) {
+    const val = (k) => document.getElementById(`${prefix}_${k}`)?.value;
+    return Object.assign({}, baseObj, {
+      name: (val("name") || baseObj.name || "ESTRATEGIA").trim().toUpperCase(),
+      description: (val("description") || baseObj.description || "").trim(),
+      entry_type: val("entry_type") || baseObj.entry_type,
+      high_tf: val("high_tf") || baseObj.high_tf,
+      exec_tf: val("exec_tf") || baseObj.exec_tf,
+      use_macro_filter: val("use_macro_filter") === "true",
+      macro_ema: Number(val("macro_ema")),
+      ema_fast: Number(val("ema_fast")),
+      ema_slow: Number(val("ema_slow")),
+      donchian_period: Number(val("donchian_period")),
+      bb_period: Number(val("bb_period")),
+      bb_std: Number(val("bb_std")),
+      fibo_min: Number(val("fibo_min")),
+      fibo_max: Number(val("fibo_max")),
+      pullback_tolerance_pct: Number(val("pullback_tolerance_pct")),
+      adx_min: Number(val("adx_min")),
+      adx_max: Number(val("adx_max")),
+      rsi_long_min: Number(val("rsi_long_min")),
+      rsi_long_max: Number(val("rsi_long_max")),
+      rsi_short_min: Number(val("rsi_short_min")),
+      rsi_short_max: Number(val("rsi_short_max")),
+      atr_sl_mult: Number(val("atr_sl_mult")),
+      min_rr: Number(val("min_rr")),
+      min_sl_pct: Number(val("min_sl_pct")),
+      cooldown_minutes: Number(val("cooldown_minutes")),
+      risk_usd: Number(val("risk_usd"))
+    });
+  }
+
+  function renderDraftCard() {
+    const box = document.getElementById("draftContainer");
+    if (!currentDraft) {
+      box.style.display = "none";
+      box.innerHTML = "";
+      return;
+    }
+
+    const st = currentDraft;
+    const liveEval = evaluateBotStrategy(st);
+    const liveHtml = liveEval
+      ? `<div class="metrics" style="margin-top:10px;">
+           <div class="m-box"><div class="m-lbl">Prueba en ${escapeHtml(currentSymbol)}</div><div class="m-val">${liveEval.direction} (${liveEval.prob}%)</div></div>
+           <div class="m-box"><div class="m-lbl">ADX / RSI ahora</div><div class="m-val">${liveEval.adx} · ${liveEval.rsi}</div></div>
+           <div class="m-box"><div class="m-lbl">SL Est. / R:R</div><div class="m-val">-${liveEval.slPct}% · 1:${liveEval.rr}</div></div>
+         </div>`
+      : `<div style="font-size:11px; color:var(--muted); margin-top:8px;">Cargando velas ${st.high_tf.toUpperCase()}/${st.exec_tf.toUpperCase()} para vista previa en ${escapeHtml(currentSymbol)}...</div>`;
+
+    const prosHtml = (st.pros || []).map(p => `<li>${escapeHtml(p)}</li>`).join("") || "<li>Estrategia estructurada con gestión ATR</li>";
+    const consHtml = (st.cons || []).map(c => `<li>${escapeHtml(c)}</li>`).join("") || "<li>Monitorear rendimiento inicial en bitácora</li>";
+
+    box.style.display = "block";
+    box.innerHTML = `
+      <div class="strat-card draft-card">
+        <div class="strat-head">
+          <div>
+            <div class="strat-name">
+              🧪 BORRADOR GEMINI: ${escapeHtml(st.name)}
+              <span class="pill ai">${escapeHtml(draftMeta.model_used || "Gemini AI")}</span>
+              <span class="pill type">${escapeHtml(ENTRY_LABELS[st.entry_type] || st.entry_type)}</span>
+            </div>
+            <div class="strat-tfs">
+              ${st.high_tf.toUpperCase()} → ${st.exec_tf.toUpperCase()} ·
+              ${draftMeta.history_trades_analyzed > 0 ? `Basada en ${draftMeta.history_trades_analyzed} operaciones previas` : "Diseño cuantitativo nuevo"} ·
+              <b>Aún NO activada</b>
+            </div>
+          </div>
+        </div>
+
+        <div style="font-size:13px; line-height:1.4; margin-bottom:8px;">${escapeHtml(st.description)}</div>
+
+        ${st.ai_rationale ? `<div class="rationale-box">🧠 <b>Por qué Gemini la propone:</b> ${escapeHtml(st.ai_rationale)}</div>` : ""}
+
+        <div class="pros-cons">
+          <div class="pc-box"><strong style="color:var(--green);">✅ Ventajas</strong><ul>${prosHtml}</ul></div>
+          <div class="pc-box"><strong style="color:var(--yellow);">⚠️ Riesgos / Límites</strong><ul>${consHtml}</ul></div>
+        </div>
+
+        ${st.ideal_market ? `<div style="font-size:11px; color:var(--muted); margin-bottom:8px;">🎯 <b>Mercado ideal:</b> ${escapeHtml(st.ideal_market)}</div>` : ""}
+
+        <div class="specs-row">
+          <span class="spec-chip"><b>TF:</b>${st.high_tf.toUpperCase()}→${st.exec_tf.toUpperCase()}</span>
+          <span class="spec-chip"><b>EMAs:</b>${st.ema_fast}/${st.ema_slow}</span>
+          <span class="spec-chip"><b>ADX:</b>${st.adx_min}-${st.adx_max}</span>
+          <span class="spec-chip"><b>RSI L:</b>${st.rsi_long_min}-${st.rsi_long_max}</span>
+          <span class="spec-chip"><b>SL:</b>${st.atr_sl_mult}×ATR</span>
+          <span class="spec-chip"><b>R:R:</b>1:${st.min_rr}</span>
+          <span class="spec-chip"><b>Cooldown:</b>${st.cooldown_minutes}m</span>
+          <span class="spec-chip"><b>Riesgo:</b>$${st.risk_usd}</span>
+        </div>
+
+        ${liveHtml}
+
+        <div style="margin-top:10px;">
+          <button class="icon-btn" id="toggleDraftEditorBtn">${draftEditExpanded ? "▲ Ocultar parámetros" : "⚙️ Ajustar parámetros antes de decidir"}</button>
+        </div>
+
+        <div id="draftEditorWrap" style="display:${draftEditExpanded ? "block" : "none"}; margin-top:8px;">
+          ${buildStrategyEditorHTML(st, "draft")}
+        </div>
+
+        <div class="action-grid">
+          <button class="btn-green" id="draftSaveActiveBtn">✅ Configurar y Activar en el Bot</button>
+          <button class="btn-secondary" id="draftSavePausedBtn">💾 Guardar Inactiva (Solo Biblioteca)</button>
+          <button class="btn-secondary" id="draftRegenBtn">🔄 Pedir Otra a Gemini</button>
+          <button class="btn-danger" id="draftDiscardBtn">❌ Descartar</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("toggleDraftEditorBtn").addEventListener("click", () => {
+      if (draftEditExpanded) {
+        currentDraft = readStrategyFromEditor(currentDraft, "draft");
+      }
+      draftEditExpanded = !draftEditExpanded;
+      renderDraftCard();
+    });
+    document.getElementById("draftSaveActiveBtn").addEventListener("click", () => saveDraftStrategy(true));
+    document.getElementById("draftSavePausedBtn").addEventListener("click", () => saveDraftStrategy(false));
+    document.getElementById("draftRegenBtn").addEventListener("click", requestGeminiStrategy);
+    document.getElementById("draftDiscardBtn").addEventListener("click", () => {
+      currentDraft = null;
+      draftEditExpanded = false;
+      renderDraftCard();
+      showAiFeedback("Borrador descartado. Tu configuración actual no cambió.", "ok");
+    });
+  }
+
+  function renderSavedStrategies() {
+    const list = document.getElementById("savedStrategiesList");
+    const activeCount = botStrategies.filter(s => s.enabled).length;
+    document.getElementById("activeCountBadge").textContent = `${activeCount} activa${activeCount === 1 ? "" : "s"} / ${botStrategies.length}`;
+
+    if (!botStrategies.length) {
+      list.innerHTML = `<div class="strat-card" style="color:var(--muted);">No hay estrategias guardadas todavía.</div>`;
+      return;
+    }
+
+    list.innerHTML = botStrategies.map(st => {
+      const originPill = st.origin === "gemini"
+        ? `<span class="pill ai">🤖 Gemini IA</span>`
+        : st.origin === "manual" ? `<span class="pill man">✍️ Manual</span>` : `<span class="pill sys">🛡️ Sistema</span>`;
+      const statePill = st.enabled ? `<span class="pill on">ACTIVA</span>` : `<span class="pill off">PAUSADA</span>`;
+      return `
+        <div class="strat-card ${st.enabled ? "" : "inactive-card"}">
+          <div class="strat-head">
+            <div>
+              <div class="strat-name">${escapeHtml(st.name)} ${originPill} ${statePill}</div>
+              <div class="strat-tfs">${st.high_tf.toUpperCase()} → ${st.exec_tf.toUpperCase()} · ${escapeHtml(ENTRY_LABELS[st.entry_type] || st.entry_type)}</div>
+            </div>
+            <label class="switch" title="Activar o desactivar en el bot 24/7">
+              <input type="checkbox" ${st.enabled ? "checked" : ""} onchange="toggleBotStrategy('${escapeHtml(st.id)}', this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div style="font-size:12px; color:var(--muted); line-height:1.4;">${escapeHtml(st.description || "")}</div>
+          <div class="specs-row">
+            <span class="spec-chip"><b>EMAs:</b>${st.ema_fast}/${st.ema_slow}</span>
+            <span class="spec-chip"><b>ADX:</b>≥${st.adx_min}</span>
+            <span class="spec-chip"><b>SL:</b>${st.atr_sl_mult}×ATR</span>
+            <span class="spec-chip"><b>R:R:</b>1:${st.min_rr}</span>
+            <span class="spec-chip"><b>Cool:</b>${st.cooldown_minutes}m</span>
+            <span class="spec-chip"><b>Riesgo:</b>$${st.risk_usd}</span>
+          </div>
+          <div class="strat-foot" style="margin-top:8px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="icon-btn" onclick="openStrategyEditor('${escapeHtml(st.id)}')">⚙️ Configurar</button>
+              <button class="icon-btn" onclick="openChartFor('${escapeHtml(st.id)}')">📊 Gráfico</button>
+            </div>
+            ${st.is_default
+              ? `<button class="icon-btn" onclick="resetDefaultStrategy()" title="Restaurar parámetros originales">↩️ Restaurar</button>`
+              : `<button class="icon-btn danger" onclick="deleteBotStrategy('${escapeHtml(st.id)}', '${escapeHtml(st.name)}')">🗑️ Eliminar</button>`
+            }
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function requestGeminiStrategy() {
+    const btn = document.getElementById("generateStrategyBtn");
+    btn.disabled = true;
+    btn.textContent = "⏳ Consultando a Gemini AI (puede demorar 10-25s)...";
+    showAiFeedback("⏳ Gemini está analizando tu pedido y diseñando una estrategia cuantitativa ejecutable...", "ok");
+
+    try {
+      const resp = await fetch(`${RENDER_BOT_URL}/api/strategies/generate`, {
+        method: "POST",
+        headers: botHeaders(),
+        body: JSON.stringify({
+          user_prompt: document.getElementById("aiUserPrompt").value.trim(),
+          style: selectedStyle,
+          risk_profile: selectedRisk,
+          include_history: document.getElementById("includeHistoryChk").checked
+        })
+      });
+      const data = await resp.json();
+      if (resp.status === 401) {
+        pinRequiredByServer = true;
+        updatePinButtonUI();
+        document.getElementById("pinBar").classList.add("open");
+        showAiFeedback("🔒 Necesitás ingresar tu PIN de administrador arriba para usar Gemini AI.", "err");
+        return;
+      }
+      if (!resp.ok || !data.ok) {
+        showAiFeedback(`❌ ${data.error || "Error consultando a Gemini AI."}`, "err");
+        return;
+      }
+
+      currentDraft = data.draft;
+      draftMeta = {
+        model_used: data.model_used || "Gemini AI",
+        history_trades_analyzed: data.history_trades_analyzed || 0
+      };
+      draftEditExpanded = false;
+      showAiFeedback("✨ ¡Propuesta lista! Revisala abajo y elegí si configurarla en el bot o descartarla.", "ok");
+      await syncMarket();
+      renderDraftCard();
+      document.getElementById("draftContainer").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      showAiFeedback(`❌ No se pudo conectar con Render (${err.message}). Si estaba dormido, reintentá en 15 segundos.`, "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "✨ Pedir Nueva Estrategia a Gemini";
     }
   }
 
+  async function saveStrategyToBot(strategyObj, activate) {
+    showAiFeedback("⏳ Guardando estrategia en el bot...", "ok");
+    try {
+      const resp = await fetch(`${RENDER_BOT_URL}/api/strategies/save`, {
+        method: "POST",
+        headers: botHeaders(),
+        body: JSON.stringify({ strategy: strategyObj, activate })
+      });
+      const data = await resp.json();
+      if (resp.status === 401) {
+        pinRequiredByServer = true;
+        updatePinButtonUI();
+        document.getElementById("pinBar").classList.add("open");
+        showAiFeedback("🔒 Ingresá tu PIN de administrador para guardar cambios.", "err");
+        return false;
+      }
+      if (!resp.ok || !data.ok) {
+        showAiFeedback(`❌ ${data.error || "No se pudo guardar la estrategia."}`, "err");
+        return false;
+      }
+      botStrategies = data.strategies;
+      saveCachedStrategies(botStrategies);
+      showStorageWarning(data.storage_warning || "");
+      showAiFeedback(
+        activate
+          ? `✅ "${data.strategy.name}" guardada y ACTIVADA en el bot 24/7 y el escáner.`
+          : `💾 "${data.strategy.name}" guardada en tu biblioteca (inactiva). Podés prenderla cuando quieras.`,
+        "ok"
+      );
+      renderSavedStrategies();
+      await syncMarket();
+      return true;
+    } catch (err) {
+      showAiFeedback(`❌ Error guardando en Render: ${err.message}`, "err");
+      return false;
+    }
+  }
+
+  async function saveDraftStrategy(activate) {
+    if (!currentDraft) return;
+    const finalObj = draftEditExpanded ? readStrategyFromEditor(currentDraft, "draft") : currentDraft;
+    const ok = await saveStrategyToBot(finalObj, activate);
+    if (ok) {
+      currentDraft = null;
+      draftEditExpanded = false;
+      renderDraftCard();
+    }
+  }
+
+  async function toggleBotStrategy(stratId, enabled) {
+    try {
+      const resp = await fetch(`${RENDER_BOT_URL}/api/strategies/toggle`, {
+        method: "POST",
+        headers: botHeaders(),
+        body: JSON.stringify({ id: stratId, enabled })
+      });
+      const data = await resp.json();
+      if (resp.status === 401) {
+        pinRequiredByServer = true;
+        updatePinButtonUI();
+        document.getElementById("pinBar").classList.add("open");
+        showAiFeedback("🔒 Ingresá tu PIN de administrador para activar o pausar estrategias.", "err");
+        renderSavedStrategies();
+        return;
+      }
+      if (!resp.ok || !data.ok) {
+        showAiFeedback(`❌ ${data.error || "Error cambiando estado."}`, "err");
+        renderSavedStrategies();
+        return;
+      }
+      botStrategies = data.strategies;
+      saveCachedStrategies(botStrategies);
+      showStorageWarning(data.storage_warning || "");
+      showAiFeedback(
+        enabled ? `🟢 "${data.strategy.name}" activada en el bot 24/7.` : `⏸️ "${data.strategy.name}" pausada.`,
+        "ok"
+      );
+      renderSavedStrategies();
+      await syncMarket();
+    } catch (err) {
+      showAiFeedback(`❌ Error comunicando con Render: ${err.message}`, "err");
+      renderSavedStrategies();
+    }
+  }
+
+  async function deleteBotStrategy(stratId, stratName) {
+    if (!confirm(`¿Seguro que querés eliminar la estrategia "${stratName}"?`)) return;
+    try {
+      const resp = await fetch(`${RENDER_BOT_URL}/api/strategies/delete`, {
+        method: "POST",
+        headers: botHeaders(),
+        body: JSON.stringify({ id: stratId })
+      });
+      const data = await resp.json();
+      if (resp.status === 401) {
+        document.getElementById("pinBar").classList.add("open");
+        showAiFeedback("🔒 Ingresá tu PIN de administrador para eliminar.", "err");
+        return;
+      }
+      if (!resp.ok || !data.ok) {
+        showAiFeedback(`❌ ${data.error || "No se pudo eliminar."}`, "err");
+        return;
+      }
+      botStrategies = data.strategies;
+      saveCachedStrategies(botStrategies);
+      showAiFeedback(`🗑️ "${stratName}" eliminada.`, "ok");
+      renderSavedStrategies();
+      renderCards();
+    } catch (err) {
+      showAiFeedback(`❌ Error eliminando: ${err.message}`, "err");
+    }
+  }
+
+  async function resetDefaultStrategy() {
+    if (!confirm("¿Restaurar SWING 4H a sus parámetros originales de fábrica?")) return;
+    try {
+      const resp = await fetch(`${RENDER_BOT_URL}/api/strategies/reset-default`, {
+        method: "POST",
+        headers: botHeaders(),
+        body: JSON.stringify({})
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        showAiFeedback(`❌ ${data.error || "Error restaurando."}`, "err");
+        return;
+      }
+      botStrategies = data.strategies;
+      saveCachedStrategies(botStrategies);
+      showAiFeedback("↩️ SWING 4H restaurada a sus parámetros originales.", "ok");
+      renderSavedStrategies();
+      await syncMarket();
+    } catch (err) {
+      showAiFeedback(`❌ Error: ${err.message}`, "err");
+    }
+  }
+
+  function openStrategyEditor(stratId) {
+    const existing = stratId ? botStrategies.find(s => s.id === stratId) : null;
+    editingStrategyId = existing ? existing.id : null;
+    const baseObj = existing || Object.assign({}, DEFAULT_SWING_STRATEGY, {
+      id: "",
+      name: "MI ESTRATEGIA 1H",
+      description: "Estrategia personalizada",
+      origin: "manual",
+      is_default: false,
+      high_tf: "4h",
+      exec_tf: "1h",
+      entry_type: "ema_pullback",
+      cooldown_minutes: 90
+    });
+    document.getElementById("editorModalTitle").textContent = existing
+      ? `⚙️ Configurar: ${existing.name}`
+      : "✍️ Nueva Estrategia Manual";
+    document.getElementById("editorFormMount").innerHTML = buildStrategyEditorHTML(baseObj, "modal");
+    document.getElementById("editorModal").classList.add("open");
+  }
+
+  function closeStrategyEditor() {
+    document.getElementById("editorModal").classList.remove("open");
+    editingStrategyId = null;
+  }
+
+  async function saveModalEditor(activate) {
+    const existing = editingStrategyId ? botStrategies.find(s => s.id === editingStrategyId) : null;
+    const baseObj = existing || { origin: "manual", is_default: false };
+    const updated = readStrategyFromEditor(baseObj, "modal");
+    const ok = await saveStrategyToBot(updated, activate);
+    if (ok) closeStrategyEditor();
+  }
+
+  // === CALCULADORA Y BITÁCORA ===
   function updateRiskCalc() {
     const risk = parseFloat(document.getElementById("riskUsd").value) || 0;
     const sl = parseFloat(document.getElementById("slPct").value) || 0;
@@ -632,6 +1984,7 @@
     const won = closed.filter(r => r.status === "GANADA");
     const lost = closed.filter(r => r.status === "PERDIDA");
     const winRate = closed.length ? ((won.length / closed.length) * 100).toFixed(1) + "%" : "0%";
+    const netR = closed.reduce((acc, r) => acc + Number(r.resultado_r || 0), 0);
 
     const calcStratWR = (filterFn) => {
       const sub = closed.filter(filterFn);
@@ -642,7 +1995,9 @@
     document.getElementById("kpiWinRate").textContent = winRate;
     document.getElementById("kpiTotalTrades").textContent = filteredRows.length;
     document.getElementById("kpiRecord").textContent = `${won.length}G / ${lost.length}P`;
-    document.getElementById("kpiScalp").textContent = calcStratWR(r => r.strategy === "SCALPING");
+    const netREl = document.getElementById("kpiNetR");
+    netREl.textContent = `${netR >= 0 ? "+" : ""}${netR.toFixed(2)}R`;
+    netREl.style.color = netR >= 0 ? "var(--green)" : "var(--red)";
     document.getElementById("kpiSwingDay").textContent = calcStratWR(r => r.strategy !== "SCALPING");
 
     if (!filteredRows.length) {
@@ -658,14 +2013,14 @@
         day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
       });
       const reasonHtml = (r.status === "PERDIDA" && r.loss_reason)
-        ? `<div class="loss-reason">🔍 Motivo técnico: ${r.loss_reason}</div>`
+        ? `<div class="loss-reason">🔍 Motivo técnico: ${escapeHtml(r.loss_reason)}</div>`
         : "";
 
       return `
         <div class="log-item">
           <div>
-            <strong>${r.symbol} · ${r.strategy}</strong>
-            <div style="color:var(--muted); margin-top:3px;">${r.direction} · Entrada ${Number(r.entry).toFixed(4)} · TP ${Number(r.take_profit).toFixed(4)}</div>
+            <strong>${escapeHtml(r.symbol)} · ${escapeHtml(r.strategy)}</strong>
+            <div style="color:var(--muted); margin-top:3px;">${escapeHtml(r.direction)} · Entrada ${Number(r.entry).toFixed(4)} · TP ${Number(r.take_profit).toFixed(4)}</div>
             <div style="color:var(--muted); font-size:11px; margin-top:2px;">${fecha} · R:R 1:${r.rr}</div>
             ${reasonHtml}
           </div>
@@ -694,22 +2049,33 @@
 
       if (!res.ok) {
         const errTxt = await res.text();
-        list.innerHTML = `<div style="color:var(--red); font-size:12px; padding:14px; background:var(--card); border-radius:12px;">Error Supabase (${res.status}): ${errTxt}</div>`;
+        list.innerHTML = `<div style="color:var(--red); font-size:12px; padding:14px; background:var(--card); border-radius:12px;">Error Supabase (${res.status}): ${escapeHtml(errTxt)}</div>`;
         return;
       }
 
       cachedSupabaseRows = await res.json();
       renderFilteredBitacora();
     } catch (e) {
-      list.innerHTML = `<div style="color:var(--red); font-size:13px; padding:16px;">Error de red conectando con Supabase: ${e.message}</div>`;
+      list.innerHTML = `<div style="color:var(--red); font-size:13px; padding:16px;">Error de red conectando con Supabase: ${escapeHtml(e.message)}</div>`;
     }
   }
 
   async function syncMarket() {
-    const intervals = ["1w", "1d", "1h", "5m", "1m"];
-    const results = await Promise.all(intervals.map(tf => fetchKlines(currentSymbol, tf, 100)));
+    const needed = new Set(["1w", "1d", "4h", "1h", "5m", "1m"]);
+    botStrategies.forEach(s => {
+      if (s.high_tf) needed.add(s.high_tf);
+      if (s.exec_tf) needed.add(s.exec_tf);
+    });
+    if (currentDraft) {
+      if (currentDraft.high_tf) needed.add(currentDraft.high_tf);
+      if (currentDraft.exec_tf) needed.add(currentDraft.exec_tf);
+    }
 
-    if (!results[3]) {
+    const intervals = Array.from(needed);
+    const results = await Promise.all(intervals.map(tf => fetchKlines(currentSymbol, tf, 220)));
+
+    const idx1m = intervals.indexOf("1m");
+    if (!results[idx1m]) {
       document.getElementById("connDot").style.background = "var(--red)";
       document.getElementById("connText").textContent = "Sin conexión Binance";
       return;
@@ -734,12 +2100,16 @@
     document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add("active");
     if (tabId === "chart") drawChart();
     if (tabId === "log") loadCloudBitacora();
+    if (tabId === "ai") fetchStrategiesFromBot(true);
   }
 
+  // === EVENTOS ===
   document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
-  document.querySelectorAll(".chip").forEach(chip => {
+  document.getElementById("goToAiBtn").addEventListener("click", () => switchTab("ai"));
+
+  document.querySelectorAll("#symbolChips .chip").forEach(chip => {
     chip.addEventListener("click", () => {
-      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      document.querySelectorAll("#symbolChips .chip").forEach(c => c.classList.remove("active"));
       chip.classList.add("active");
       currentSymbol = chip.dataset.sym;
       document.getElementById("symbolInput").value = currentSymbol;
@@ -754,6 +2124,78 @@
 
   document.getElementById("refreshBtn").addEventListener("click", syncMarket);
   document.getElementById("refreshLogBtn").addEventListener("click", loadCloudBitacora);
+  document.getElementById("syncStrategiesBtn").addEventListener("click", () => fetchStrategiesFromBot(false));
+
+  // Selectores IA
+  document.querySelectorAll("#styleSelector .chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#styleSelector .chip").forEach(b => b.classList.remove("purple-active"));
+      btn.classList.add("purple-active");
+      selectedStyle = btn.dataset.style;
+    });
+  });
+  document.querySelectorAll("#riskSelector .chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#riskSelector .chip").forEach(b => b.classList.remove("purple-active"));
+      btn.classList.add("purple-active");
+      selectedRisk = btn.dataset.risk;
+    });
+  });
+  document.querySelectorAll(".qp-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.getElementById("aiUserPrompt").value = btn.dataset.prompt;
+    });
+  });
+
+  document.getElementById("generateStrategyBtn").addEventListener("click", requestGeminiStrategy);
+  document.getElementById("createManualBtn").addEventListener("click", () => openStrategyEditor(null));
+  document.getElementById("closeEditorModalBtn").addEventListener("click", closeStrategyEditor);
+  document.getElementById("modalSaveActiveBtn").addEventListener("click", () => saveModalEditor(true));
+  document.getElementById("modalSavePausedBtn").addEventListener("click", () => saveModalEditor(false));
+  document.getElementById("editorModal").addEventListener("click", (e) => {
+    if (e.target.id === "editorModal") closeStrategyEditor();
+  });
+
+  // PIN Admin
+  document.getElementById("togglePinBarBtn").addEventListener("click", () => {
+    const bar = document.getElementById("pinBar");
+    bar.classList.toggle("open");
+    document.getElementById("adminPinInput").value = getSavedPin();
+  });
+  document.getElementById("savePinBtn").addEventListener("click", async () => {
+    const pinVal = document.getElementById("adminPinInput").value.trim();
+    const fb = document.getElementById("pinFeedback");
+    setSavedPin(pinVal);
+    fb.style.color = "var(--muted)";
+    fb.textContent = "Validando PIN con Render...";
+    try {
+      const r = await fetch(`${RENDER_BOT_URL}/api/verify-pin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: pinVal })
+      });
+      const data = await r.json();
+      pinRequiredByServer = Boolean(data.pin_required);
+      updatePinButtonUI();
+      if (data.valid) {
+        fb.style.color = "var(--green)";
+        fb.textContent = data.pin_required
+          ? "✅ PIN verificado y guardado correctamente."
+          : "✅ PIN guardado (Render aún no exige ADMIN_PIN; cuando lo configures en Render ya quedará listo).";
+      } else {
+        fb.style.color = "var(--red)";
+        fb.textContent = "❌ PIN incorrecto según ADMIN_PIN configurado en Render.";
+      }
+    } catch (e) {
+      fb.style.color = "var(--yellow)";
+      fb.textContent = "⚠️ PIN guardado localmente (no se pudo verificar ahora con Render).";
+    }
+  });
+  document.getElementById("clearPinBtn").addEventListener("click", () => {
+    setSavedPin("");
+    document.getElementById("adminPinInput").value = "";
+    document.getElementById("pinFeedback").textContent = "PIN borrado de este navegador.";
+  });
 
   // Botón de prueba del informe mensual con Gemini AI
   document.getElementById("testAiReportBtn").addEventListener("click", async (e) => {
@@ -761,17 +2203,16 @@
     const banner = document.getElementById("aiTestBanner");
     btn.disabled = true;
     btn.textContent = "⏳ Analizando con Gemini...";
-    banner.innerHTML = `<div style="color:var(--muted); font-size:12px; padding:10px 12px; background:var(--card); border:1px solid var(--card-border); border-radius:10px; margin-bottom:10px;">⏳ Consultando Gemini AI y enviando reporte a Telegram...</div>`;
+    banner.innerHTML = `<div class="banner-box">⏳ Consultando Gemini AI y enviando reporte a Telegram...</div>`;
 
     try {
       const r = await fetch(`${RENDER_BOT_URL}/test-informe`);
       const txt = (await r.text()).trim();
       const msg = txt || `Respuesta vacía de Render (HTTP ${r.status}).`;
       const isOk = msg.startsWith("OK");
-      const color = isOk ? "var(--green)" : "var(--yellow)";
-      banner.innerHTML = `<div style="color:${color}; font-size:12px; padding:12px; background:var(--card); border:1px solid ${color}; border-radius:10px; margin-bottom:10px;">🤖 <b>Resultado Test IA:</b> ${msg}</div>`;
+      banner.innerHTML = `<div class="banner-box ${isOk ? "ok" : "warn"}">🤖 <b>Resultado Test IA:</b> ${escapeHtml(msg)}</div>`;
     } catch (err) {
-      banner.innerHTML = `<div style="color:var(--red); font-size:12px; padding:12px; background:var(--card); border:1px solid var(--red); border-radius:10px; margin-bottom:10px;">❌ Error conectando con Render: ${err.message}</div>`;
+      banner.innerHTML = `<div class="banner-box err">❌ Error conectando con Render: ${escapeHtml(err.message)}</div>`;
     } finally {
       btn.disabled = false;
       btn.textContent = "🤖 Probar Informe IA";
@@ -822,9 +2263,9 @@
       },
       body: JSON.stringify({
         symbol: currentSymbol,
-        strategy: styleId.toUpperCase(),
+        strategy: (res.name || styleId).toUpperCase(),
         direction: res.direction === "ALCISTA" ? "COMPRA (LONG)" : "VENTA (SHORT)",
-        fibo_pct: parseFloat(res.fiboPct),
+        fibo_pct: parseFloat(res.adx ?? res.fiboPct ?? 0),
         entry: res.entry,
         stop_loss: res.stopLoss,
         take_profit: res.takeProfit,
@@ -836,8 +2277,12 @@
     switchTab("log");
   });
 
+  // Inicialización
+  updatePinButtonUI();
+  renderSavedStrategies();
+  fetchStrategiesFromBot(true);
   syncMarket();
-  setInterval(syncMarket, 12000);
+  setInterval(syncMarket, 15000);
 </script>
 </body>
 </html>
