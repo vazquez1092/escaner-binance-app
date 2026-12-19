@@ -260,8 +260,22 @@
       width: 100%; background: #0b0e14; border: 1px solid var(--card-border); color: var(--text);
       padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; outline: none;
     }
+    .efield input:disabled, .efield select:disabled { opacity: 0.45; cursor: not-allowed; }
     .efield.span-2 { grid-column: span 2; }
     @media (min-width: 640px) { .efield.span-full { grid-column: span 3; } }
+    .editor-sec {
+      grid-column: 1 / -1; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--card-border);
+      font-size: 11px; font-weight: 800; color: var(--green); text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .session-checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .sess-chk {
+      display: inline-flex; align-items: center; gap: 6px; background: #0b0e14;
+      border: 1px solid var(--card-border); border-radius: 8px; padding: 7px 10px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .sess-chk input { width: 15px; height: 15px; accent-color: var(--green); }
+    .sess-chk small { color: var(--muted); font-weight: 600; font-size: 10px; }
+    .pill.preset { background: rgba(0,208,132,0.12); color: #6ee7b7; border: 1px solid rgba(0,208,132,0.35); }
 
     /* Modal */
     .modal-backdrop {
@@ -480,7 +494,10 @@
     <!-- LISTA DE ESTRATEGIAS GUARDADAS -->
     <div class="section-header">
       <div class="section-title">🎛️ Mis Estrategias Configuradas <span id="activeCountBadge" class="pill on">0 activas</span></div>
-      <button class="icon-btn" id="createManualBtn">+ Nueva Manual</button>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="icon-btn" id="loadRuizPresetBtn" title="Cargar o restaurar preset SCALPING 5M RUIZ (inactiva)">⚡ Preset Ruiz 5M</button>
+        <button class="icon-btn" id="createManualBtn">+ Nueva Manual</button>
+      </div>
     </div>
     <div class="cards-grid" id="savedStrategiesList"></div>
   </section>
@@ -633,12 +650,18 @@
 
   const ENDPOINTS = ["https://api.binance.com/api/v3", "https://data-api.binance.vision/api/v3"];
   const ALLOWED_TFS = ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "12h", "1d", "1w"];
+  const TF_MS = {
+    "1m": 60000, "3m": 180000, "5m": 300000, "15m": 900000, "30m": 1800000,
+    "1h": 3600000, "2h": 7200000, "4h": 14400000, "6h": 21600000, "12h": 43200000,
+    "1d": 86400000, "1w": 604800000
+  };
   const ENTRY_LABELS = {
     donchian_breakout: "Ruptura Donchian",
     ema_pullback: "Pullback EMA",
     bollinger_reversion: "Reversión Bollinger",
     ema_cross_momentum: "Cruce EMA + MACD",
-    fibo_ema: "Fibo + EMA"
+    fibo_ema: "Fibo + EMA",
+    rsi_extreme_exit: "RSI sale de zona extrema"
   };
 
   const DEFAULT_SWING_STRATEGY = {
@@ -653,29 +676,115 @@
     exec_tf: "4h",
     use_macro_filter: true,
     macro_ema: 50,
+    use_single_ema: false,
     ema_fast: 20,
     ema_slow: 50,
+    ema_min_slope_pct: 0.0,
+    ema_slope_lookback: 5,
+    use_donchian: true,
     donchian_period: 20,
+    use_bollinger: true,
     bb_period: 20,
     bb_std: 2.0,
+    use_fibo: true,
     fibo_min: 38.2,
     fibo_max: 61.8,
     pullback_tolerance_pct: 0.6,
+    adx_period: 14,
     adx_min: 22.0,
     adx_max: 100.0,
     rsi_period: 14,
+    rsi_oversold: 20.0,
+    rsi_overbought: 80.0,
+    entry_order_type: "market",
     rsi_long_min: 52.0,
     rsi_long_max: 72.0,
     rsi_short_min: 28.0,
     rsi_short_max: 48.0,
     atr_period: 14,
+    sl_type: "atr",
     atr_sl_mult: 2.0,
+    sl_buffer_pct: 0.05,
     min_rr: 2.5,
     min_sl_pct: 0.25,
+    require_strong_candle: false,
+    min_body_pct: 50.0,
+    use_ema_cross_filter: false,
+    ema_cross_lookback: 20,
+    ema_cross_max: 2,
+    use_session_filter: false,
+    sessions: ["london", "new_york"],
+    use_sr_filter: false,
+    sr_lookback: 50,
+    sr_tolerance_pct: 0.3,
     cooldown_minutes: 240,
     risk_usd: 10.0,
     ai_rationale: "Estrategia base de alta fiabilidad en temporalidades mayores sin ruido intradía."
   };
+
+  const PRESET_SCALPING_5M_RUIZ = {
+    id: "scalping_5m_ruiz_preset",
+    name: "SCALPING 5M RUIZ",
+    description: "Scalping 5m EMA50 + RSI3 20/80 + ADX5 > 30, SL detrás de la vela de señal, R:R 1.5, solo Londres/NY",
+    enabled: false,
+    is_default: false,
+    origin: "preset",
+    entry_type: "rsi_extreme_exit",
+    high_tf: "1h",
+    exec_tf: "5m",
+    use_macro_filter: false,
+    macro_ema: 50,
+    use_single_ema: true,
+    ema_fast: 50,
+    ema_slow: 50,
+    ema_min_slope_pct: 0.0,
+    ema_slope_lookback: 5,
+    use_donchian: false,
+    donchian_period: 20,
+    use_bollinger: false,
+    bb_period: 20,
+    bb_std: 2.0,
+    use_fibo: false,
+    fibo_min: 38.2,
+    fibo_max: 61.8,
+    pullback_tolerance_pct: 0.6,
+    adx_period: 5,
+    adx_min: 30.0,
+    adx_max: 100.0,
+    rsi_period: 3,
+    rsi_oversold: 20.0,
+    rsi_overbought: 80.0,
+    entry_order_type: "market",
+    rsi_long_min: 50.0,
+    rsi_long_max: 72.0,
+    rsi_short_min: 28.0,
+    rsi_short_max: 50.0,
+    atr_period: 14,
+    sl_type: "signal_candle",
+    atr_sl_mult: 1.5,
+    sl_buffer_pct: 0.05,
+    min_rr: 1.5,
+    min_sl_pct: 0.1,
+    require_strong_candle: true,
+    min_body_pct: 50.0,
+    use_ema_cross_filter: true,
+    ema_cross_lookback: 20,
+    ema_cross_max: 2,
+    use_session_filter: true,
+    sessions: ["london", "new_york"],
+    use_sr_filter: false,
+    sr_lookback: 50,
+    sr_tolerance_pct: 0.3,
+    cooldown_minutes: 15,
+    risk_usd: 10.0,
+    ai_rationale: "Preset Scalping 5m estilo Alex Ruiz: tendencia EMA 50 única, salida de RSI(3) 20/80, ADX(5) > 30, vela fuerte, anti-rango y filtro Londres/NY."
+  };
+
+  function withStrategyDefaults(raw) {
+    return Object.assign({}, DEFAULT_SWING_STRATEGY, raw || {}, {
+      sessions: Array.isArray(raw?.sessions) ? raw.sessions.slice() : ["london", "new_york"]
+    });
+  }
 
   const CLASSIC_STRATEGIES = [
     { id: "classic_scalping", name: "Scalping (Clásico)", high: "1h", mid: "5m", low: "1m" },
@@ -712,10 +821,10 @@
       const raw = localStorage.getItem("escaner_bot_strategies_v1");
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
+        if (Array.isArray(parsed) && parsed.length) return parsed.map(withStrategyDefaults);
       }
     } catch (_) {}
-    return [Object.assign({}, DEFAULT_SWING_STRATEGY)];
+    return [withStrategyDefaults(DEFAULT_SWING_STRATEGY), withStrategyDefaults(PRESET_SCALPING_5M_RUIZ)];
   }
 
   function saveCachedStrategies(list) {
@@ -759,6 +868,63 @@
     return `${y}-${m}-${d}`;
   }
 
+  function getTzHourMin(dateObj, timeZone) {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(dateObj);
+    const h = Number(parts.find(p => p.type === "hour").value) % 24;
+    const m = Number(parts.find(p => p.type === "minute").value);
+    return { h, m, mins: h * 60 + m };
+  }
+
+  function isTimestampInSessions(dateObj, sessions) {
+    if (!Array.isArray(sessions) || !sessions.length) return false;
+    for (const s of sessions) {
+      if (s === "london") {
+        const { mins } = getTzHourMin(dateObj, "Europe/London");
+        if (mins >= 8 * 60 && mins < 16 * 60 + 30) return true;
+      } else if (s === "new_york") {
+        const { mins } = getTzHourMin(dateObj, "America/New_York");
+        if (mins >= 9 * 60 + 30 && mins < 16 * 60) return true;
+      } else if (s === "asia") {
+        const mins = dateObj.getUTCHours() * 60 + dateObj.getUTCMinutes();
+        if (mins >= 0 && mins < 8 * 60) return true;
+      }
+    }
+    return false;
+  }
+
+  function getArgSessionWindowText(sessionKey, refDate = new Date()) {
+    // Encuentra inicio/fin exactos de hoy en hora de Argentina (maneja DST automáticamente)
+    const tzOffsetMin = (tz) => {
+      const u = getTzHourMin(refDate, "UTC").mins;
+      const l = getTzHourMin(refDate, tz).mins;
+      let diff = l - u;
+      if (diff > 720) diff -= 1440;
+      if (diff < -720) diff += 1440;
+      return diff;
+    };
+    const fmt = (totalMin) => {
+      const m = ((totalMin % 1440) + 1440) % 1440;
+      return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    };
+    const argOff = tzOffsetMin("America/Argentina/Buenos_Aires");
+    if (sessionKey === "london") {
+      const lonOff = tzOffsetMin("Europe/London");
+      const delta = argOff - lonOff;
+      return `${fmt(8 * 60 + delta)}–${fmt(16 * 60 + 30 + delta)} ART`;
+    }
+    if (sessionKey === "new_york") {
+      const nyOff = tzOffsetMin("America/New_York");
+      const delta = argOff - nyOff;
+      return `${fmt(9 * 60 + 30 + delta)}–${fmt(16 * 60 + delta)} ART`;
+    }
+    return `${fmt(0 + argOff)}–${fmt(8 * 60 + argOff)} ART`;
+  }
+
   let selectedFilterDate = getArgDateStr(new Date());
 
   function playBeep() {
@@ -785,10 +951,26 @@
         const res = await fetch(`${base}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
         if (!res.ok) continue;
         const data = await res.json();
-        return data.map(k => ({ time: k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4] }));
+        return data.map(k => ({
+          time: Number(k[0]),
+          open: +k[1],
+          high: +k[2],
+          low: +k[3],
+          close: +k[4],
+          closeTime: Number(k[6])
+        }));
       } catch (_) {}
     }
     return null;
+  }
+
+  function getClosedKlines(klines, nowMs = Date.now()) {
+    if (!klines || !klines.length) return [];
+    const last = klines[klines.length - 1];
+    if (last.closeTime != null && last.closeTime > nowMs) {
+      return klines.slice(0, -1);
+    }
+    return klines;
   }
 
   function calcEMA(closes, period = 50) {
@@ -801,25 +983,35 @@
     return ema;
   }
 
-  function calcRSI(closes, period = 14) {
-    if (!closes || closes.length < period + 1) return null;
+  function calcRSISeries(closes, period = 14) {
+    if (!closes || closes.length < period + 1 || period < 2) return [];
     const deltas = [];
     for (let i = 1; i < closes.length; i++) deltas.push(closes[i] - closes[i - 1]);
     const gains = deltas.map(d => Math.max(d, 0));
     const losses = deltas.map(d => Math.abs(Math.min(d, 0)));
     let avgGain = gains.slice(0, period).reduce((a, b) => a + b, 0) / period;
     let avgLoss = losses.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    const toRsi = (ag, al) => {
+      if (al === 0) return ag > 0 ? 100.0 : 50.0;
+      const rs = ag / al;
+      return Number((100 - 100 / (1 + rs)).toFixed(2));
+    };
+    const series = [toRsi(avgGain, avgLoss)];
     for (let i = period; i < deltas.length; i++) {
       avgGain = (avgGain * (period - 1) + gains[i]) / period;
       avgLoss = (avgLoss * (period - 1) + losses[i]) / period;
+      series.push(toRsi(avgGain, avgLoss));
     }
-    if (avgLoss === 0) return 100.0;
-    const rs = avgGain / avgLoss;
-    return Number((100 - 100 / (1 + rs)).toFixed(1));
+    return series;
+  }
+
+  function calcRSI(closes, period = 14) {
+    const s = calcRSISeries(closes, period);
+    return s.length ? Number(s[s.length - 1].toFixed(1)) : null;
   }
 
   function calcATR(klines, period = 14) {
-    if (!klines || klines.length < period + 1) return null;
+    if (!klines || klines.length < period + 1 || period < 1) return null;
     const trs = [];
     for (let i = 1; i < klines.length; i++) {
       const h = klines[i].high, l = klines[i].low, pc = klines[i - 1].close;
@@ -833,7 +1025,7 @@
   }
 
   function calcADX(klines, period = 14) {
-    if (!klines || klines.length < period * 2 + 1) return null;
+    if (!klines || period < 2 || klines.length < period * 2 + 1) return null;
     const trs = [], pDms = [], mDms = [];
     for (let i = 1; i < klines.length; i++) {
       const up = klines[i].high - klines[i - 1].high;
@@ -847,6 +1039,10 @@
     let smP = pDms.slice(0, period).reduce((a, b) => a + b, 0);
     let smM = mDms.slice(0, period).reduce((a, b) => a + b, 0);
     const dxs = [];
+    if (smTr > 0) {
+      const pdi0 = 100 * (smP / smTr), mdi0 = 100 * (smM / smTr);
+      if (pdi0 + mdi0 > 0) dxs.push(100 * Math.abs(pdi0 - mdi0) / (pdi0 + mdi0));
+    }
     for (let i = period; i < trs.length; i++) {
       smTr = smTr - smTr / period + trs[i];
       smP = smP - smP / period + pDms[i];
@@ -887,16 +1083,47 @@
     return { macd: m, signal: s, hist: m - s };
   }
 
-  function evaluateBotStrategy(st) {
-    const kH = klinesCache[st.high_tf];
-    const kE = klinesCache[st.exec_tf];
-    if (!kE || kE.length < 55) return null;
+  function countEmaCrosses(closes, emaSeries, lookback = 20) {
+    const n = Math.min(lookback, closes.length, emaSeries.length);
+    if (n < 2) return 0;
+    const cTail = closes.slice(-n);
+    const eTail = emaSeries.slice(-n);
+    let crosses = 0, prevSide = 0;
+    for (let i = 0; i < n; i++) {
+      const side = cTail[i] > eTail[i] ? 1 : (cTail[i] < eTail[i] ? -1 : 0);
+      if (side === 0) continue;
+      if (prevSide !== 0 && side !== prevSide) crosses++;
+      prevSide = side;
+    }
+    return crosses;
+  }
+
+  function evaluateBotStrategy(rawSt, nowMs = Date.now()) {
+    const st = withStrategyDefaults(rawSt);
+    const kERaw = klinesCache[st.exec_tf];
+    if (!kERaw || !kERaw.length) return null;
+    const kE = getClosedKlines(kERaw, nowMs);
+
+    const useSingleEma = Boolean(st.use_single_ema);
+    const emaFastP = Number(st.ema_fast || 20);
+    const emaSlowP = Number(st.ema_slow || 50);
+    const slopeLb = Number(st.ema_slope_lookback || 5);
+    const minSlope = Number(st.ema_min_slope_pct || 0);
+    const rsiP = Number(st.rsi_period || 14);
+    const adxP = Number(st.adx_period || 14);
+    const atrP = Number(st.atr_period || 14);
+
+    const minBars = Math.max(emaFastP + slopeLb + 2, useSingleEma ? 10 : emaSlowP + 3, adxP * 2 + 2, rsiP + 3, atrP + 2, 20);
+    if (kE.length < minBars) return null;
 
     const useMacro = st.use_macro_filter !== false;
     const macroEmaP = Number(st.macro_ema || 50);
-    let macroBull = true, macroBear = true, macroLabel = "Libre";
+    let macroBull = true, macroBear = true, macroLabel = "Sin Macro";
     if (useMacro) {
-      if (!kH || kH.length < macroEmaP + 2) return null;
+      const kHRaw = klinesCache[st.high_tf];
+      if (!kHRaw) return null;
+      const kH = getClosedKlines(kHRaw, nowMs);
+      if (kH.length < macroEmaP + 2) return null;
       const closesH = kH.map(c => c.close);
       const emaM = calcEMA(closesH, macroEmaP);
       if (!emaM.length) return null;
@@ -907,126 +1134,242 @@
     }
 
     const closesE = kE.map(c => c.close);
-    const emaFastP = Number(st.ema_fast || 20);
-    const emaSlowP = Number(st.ema_slow || 50);
     const emaFast = calcEMA(closesE, emaFastP);
-    const emaSlow = calcEMA(closesE, emaSlowP);
-    const adx = calcADX(kE, 14);
-    const rsi = calcRSI(closesE, Number(st.rsi_period || 14));
-    const atr = calcATR(kE, Number(st.atr_period || 14));
-    if (!emaFast.length || !emaSlow.length || adx === null || rsi === null || !atr) return null;
+    const emaSlow = useSingleEma ? emaFast : calcEMA(closesE, emaSlowP);
+    const adx = calcADX(kE, adxP);
+    const rsiSeries = calcRSISeries(closesE, rsiP);
+    const atr = calcATR(kE, atrP);
+    if (!emaFast.length || !emaSlow.length || adx === null || rsiSeries.length < 2) return null;
+    if (st.sl_type === "atr" && !atr) return null;
+
+    const rsi = Number(rsiSeries[rsiSeries.length - 1].toFixed(1));
+    const rsiPrev = Number(rsiSeries[rsiSeries.length - 2].toFixed(1));
 
     const lastC = kE[kE.length - 1];
     const prevC = kE[kE.length - 2];
-    const entry = lastC.close;
+    const entryClose = lastC.close;
     const efNow = emaFast[emaFast.length - 1];
     const esNow = emaSlow[emaSlow.length - 1];
 
     const adxOk = adx >= Number(st.adx_min || 0) && adx <= Number(st.adx_max || 100);
-    const rsiLongOk = rsi >= Number(st.rsi_long_min) && rsi <= Number(st.rsi_long_max);
-    const rsiShortOk = rsi >= Number(st.rsi_short_min) && rsi <= Number(st.rsi_short_max);
+
+    // Sesión horaria
+    let sessionOk = true;
+    if (st.use_session_filter) {
+      const closeMs = lastC.closeTime != null ? lastC.closeTime : (lastC.time + (TF_MS[st.exec_tf] || 300000) - 1);
+      sessionOk = isTimestampInSessions(new Date(closeMs), st.sessions);
+    }
+
+    // Anti-rango cruces EMA
+    let crossesOk = true;
+    let emaCrosses = 0;
+    if (st.use_ema_cross_filter) {
+      emaCrosses = countEmaCrosses(closesE, emaFast, Number(st.ema_cross_lookback || 20));
+      crossesOk = emaCrosses <= Number(st.ema_cross_max ?? 2);
+    }
+
+    // Pendiente mínima EMA
+    let slopeLongOk = true, slopeShortOk = true;
+    if (minSlope > 0 && emaFast.length > slopeLb) {
+      const emaThen = emaFast[emaFast.length - 1 - slopeLb];
+      const slopePct = emaThen > 0 ? ((efNow - emaThen) / emaThen) * 100 : 0;
+      slopeLongOk = slopePct >= minSlope;
+      slopeShortOk = slopePct <= -minSlope;
+    }
+
+    const emaTrendBull = useSingleEma ? (entryClose > efNow) : (efNow > esNow);
+    const emaTrendBear = useSingleEma ? (entryClose < efNow) : (efNow < esNow);
+
+    let rsiLongOk = rsi >= Number(st.rsi_long_min) && rsi <= Number(st.rsi_long_max);
+    let rsiShortOk = rsi >= Number(st.rsi_short_min) && rsi <= Number(st.rsi_short_max);
 
     let triggerLong = false, triggerShort = false;
     let triggerText = ENTRY_LABELS[st.entry_type] || st.entry_type;
     let overlayBands = null;
 
-    if (st.entry_type === "donchian_breakout") {
+    if (st.entry_type === "rsi_extreme_exit") {
+      const os = Number(st.rsi_oversold ?? 20);
+      const ob = Number(st.rsi_overbought ?? 80);
+      const longEmaOk = useSingleEma ? (entryClose > efNow) : (entryClose > efNow && efNow > esNow);
+      const shortEmaOk = useSingleEma ? (entryClose < efNow) : (entryClose < efNow && efNow < esNow);
+      triggerLong = longEmaOk && rsiPrev <= os && rsi > os;
+      triggerShort = shortEmaOk && rsiPrev >= ob && rsi < ob;
+      rsiLongOk = true;
+      rsiShortOk = true;
+      triggerText = triggerLong ? `RSI(${rsiP}) ↑ ${os} ✓`
+        : triggerShort ? `RSI(${rsiP}) ↓ ${ob} ✓`
+        : `RSI(${rsiP}) ${rsiPrev}→${rsi}`;
+    } else if (st.entry_type === "donchian_breakout") {
       const n = Number(st.donchian_period || 20);
-      const lb = kE.slice(-(n + 1), -1);
-      const dH = Math.max(...lb.map(c => c.high));
-      const dL = Math.min(...lb.map(c => c.low));
-      overlayBands = { upper: dH, lower: dL, label: `Donchian(${n})` };
-      triggerLong = efNow > esNow && entry > dH;
-      triggerShort = efNow < esNow && entry < dL;
-      triggerText = triggerLong ? `Ruptura ↑ Donchian(${n})` : triggerShort ? `Ruptura ↓ Donchian(${n})` : `Esperando Donchian(${n})`;
+      if (st.use_donchian !== false) {
+        const lb = kE.slice(-(n + 1), -1);
+        const dH = Math.max(...lb.map(c => c.high));
+        const dL = Math.min(...lb.map(c => c.low));
+        overlayBands = { upper: dH, lower: dL, label: `Donchian(${n})` };
+        triggerLong = emaTrendBull && entryClose > dH;
+        triggerShort = emaTrendBear && entryClose < dL;
+        triggerText = triggerLong ? `Ruptura ↑ Donchian(${n})` : triggerShort ? `Ruptura ↓ Donchian(${n})` : `Esperando Donchian(${n})`;
+      } else {
+        triggerLong = emaTrendBull;
+        triggerShort = emaTrendBear;
+        triggerText = "Donchian OFF";
+      }
     } else if (st.entry_type === "ema_pullback") {
       const tol = Number(st.pullback_tolerance_pct || 0.6) / 100;
       const touchL = Math.min(prevC.low, lastC.low) <= efNow * (1 + tol);
       const touchS = Math.max(prevC.high, lastC.high) >= efNow * (1 - tol);
-      triggerLong = efNow > esNow && touchL && lastC.close > lastC.open && entry > efNow;
-      triggerShort = efNow < esNow && touchS && lastC.close < lastC.open && entry < efNow;
+      triggerLong = emaTrendBull && touchL && lastC.close > lastC.open && entryClose > efNow;
+      triggerShort = emaTrendBear && touchS && lastC.close < lastC.open && entryClose < efNow;
       triggerText = (triggerLong || triggerShort) ? `Rechazo EMA ${emaFastP} ✓` : `Buscando toque EMA ${emaFastP}`;
     } else if (st.entry_type === "bollinger_reversion") {
-      const bb = calcBollinger(closesE, Number(st.bb_period || 20), Number(st.bb_std || 2.0));
-      if (bb) {
-        overlayBands = { upper: bb.upper, mid: bb.mid, lower: bb.lower, label: `BB(${st.bb_period})` };
-        const pLow = Math.min(prevC.low, lastC.low) <= bb.lower;
-        const pHigh = Math.max(prevC.high, lastC.high) >= bb.upper;
-        triggerLong = pLow && entry > bb.lower && lastC.close > lastC.open;
-        triggerShort = pHigh && entry < bb.upper && lastC.close < lastC.open;
-        triggerText = triggerLong ? "Rebote Banda Inf ✓" : triggerShort ? "Rechazo Banda Sup ✓" : "Dentro de Bandas";
+      if (st.use_bollinger !== false) {
+        const bb = calcBollinger(closesE, Number(st.bb_period || 20), Number(st.bb_std || 2.0));
+        if (bb) {
+          overlayBands = { upper: bb.upper, mid: bb.mid, lower: bb.lower, label: `BB(${st.bb_period})` };
+          const pLow = Math.min(prevC.low, lastC.low) <= bb.lower;
+          const pHigh = Math.max(prevC.high, lastC.high) >= bb.upper;
+          triggerLong = pLow && entryClose > bb.lower && lastC.close > lastC.open;
+          triggerShort = pHigh && entryClose < bb.upper && lastC.close < lastC.open;
+          triggerText = triggerLong ? "Rebote Banda Inf ✓" : triggerShort ? "Rechazo Banda Sup ✓" : "Dentro de Bandas";
+        }
+      } else {
+        triggerLong = lastC.close > lastC.open;
+        triggerShort = lastC.close < lastC.open;
+        triggerText = "Bollinger OFF";
       }
     } else if (st.entry_type === "ema_cross_momentum") {
       const macd = calcMACD(closesE);
       if (emaFast.length >= 3 && emaSlow.length >= 3 && macd) {
-        const bCross = efNow > esNow && (emaFast[emaFast.length - 2] <= emaSlow[emaSlow.length - 2] || emaFast[emaFast.length - 3] <= emaSlow[emaSlow.length - 3]);
-        const sCross = efNow < esNow && (emaFast[emaFast.length - 2] >= emaSlow[emaSlow.length - 2] || emaFast[emaFast.length - 3] >= emaSlow[emaSlow.length - 3]);
+        const bCross = useSingleEma
+          ? (entryClose > efNow && prevC.close <= emaFast[emaFast.length - 2])
+          : (efNow > esNow && (emaFast[emaFast.length - 2] <= emaSlow[emaSlow.length - 2] || emaFast[emaFast.length - 3] <= emaSlow[emaSlow.length - 3]));
+        const sCross = useSingleEma
+          ? (entryClose < efNow && prevC.close >= emaFast[emaFast.length - 2])
+          : (efNow < esNow && (emaFast[emaFast.length - 2] >= emaSlow[emaSlow.length - 2] || emaFast[emaFast.length - 3] >= emaSlow[emaSlow.length - 3]));
         triggerLong = bCross && macd.hist > 0;
         triggerShort = sCross && macd.hist < 0;
         triggerText = triggerLong ? "Cruce Alcista + MACD ✓" : triggerShort ? "Cruce Bajista + MACD ✓" : `MACD ${macd.hist >= 0 ? "+" : "-"} | Sin cruce`;
       }
     } else if (st.entry_type === "fibo_ema") {
-      const win = kE.slice(-40);
-      const swH = Math.max(...win.map(c => c.high));
-      const swL = Math.min(...win.map(c => c.low));
-      const imp = swH - swL || 1;
-      const rL = ((swH - entry) / imp) * 100;
-      const rS = ((entry - swL) / imp) * 100;
-      const fMin = Number(st.fibo_min || 38.2), fMax = Number(st.fibo_max || 61.8);
-      triggerLong = entry > esNow && rL >= fMin && rL <= fMax;
-      triggerShort = entry < esNow && rS >= fMin && rS <= fMax;
-      const shownFibo = (macroBull && !macroBear) ? rL : rS;
-      triggerText = (triggerLong || triggerShort) ? `Fibo ${shownFibo.toFixed(1)}% ✓` : `Fibo ${shownFibo.toFixed(1)}%`;
+      const refEma = useSingleEma ? efNow : esNow;
+      if (st.use_fibo !== false) {
+        const win = kE.slice(-40);
+        const swH = Math.max(...win.map(c => c.high));
+        const swL = Math.min(...win.map(c => c.low));
+        const imp = swH - swL || 1;
+        const rL = ((swH - entryClose) / imp) * 100;
+        const rS = ((entryClose - swL) / imp) * 100;
+        const fMin = Number(st.fibo_min || 38.2), fMax = Number(st.fibo_max || 61.8);
+        triggerLong = entryClose > refEma && rL >= fMin && rL <= fMax;
+        triggerShort = entryClose < refEma && rS >= fMin && rS <= fMax;
+        const shownFibo = (macroBull && !macroBear) ? rL : rS;
+        triggerText = (triggerLong || triggerShort) ? `Fibo ${shownFibo.toFixed(1)}% ✓` : `Fibo ${shownFibo.toFixed(1)}%`;
+      } else {
+        triggerLong = entryClose > refEma;
+        triggerShort = entryClose < refEma;
+        triggerText = "Fibo OFF";
+      }
     }
 
-    const isLong = macroBull && adxOk && triggerLong && rsiLongOk;
-    const isShort = macroBear && adxOk && triggerShort && rsiShortOk;
+    // Vela fuerte
+    let strongLongOk = true, strongShortOk = true;
+    if (st.require_strong_candle) {
+      const rng = lastC.high - lastC.low;
+      const bodyPct = rng > 0 ? (Math.abs(lastC.close - lastC.open) / rng) * 100 : 0;
+      const minB = Number(st.min_body_pct || 50);
+      strongLongOk = lastC.close > lastC.open && bodyPct >= minB;
+      strongShortOk = lastC.close < lastC.open && bodyPct >= minB;
+    }
+
+    // Soporte / Resistencia
+    let srLongOk = true, srShortOk = true;
+    if (st.use_sr_filter) {
+      const srN = Number(st.sr_lookback || 50);
+      const srTol = Number(st.sr_tolerance_pct || 0.3);
+      const srWin = kE.length > srN ? kE.slice(-(srN + 1), -1) : kE.slice(0, -1);
+      if (srWin.length) {
+        const sup = Math.min(...srWin.map(c => c.low));
+        const res = Math.max(...srWin.map(c => c.high));
+        srLongOk = sup > 0 && (Math.abs(lastC.low - sup) / sup) * 100 <= srTol;
+        srShortOk = res > 0 && (Math.abs(res - lastC.high) / res) * 100 <= srTol;
+      }
+    }
+
+    const isLong = macroBull && adxOk && sessionOk && crossesOk && slopeLongOk && triggerLong && rsiLongOk && strongLongOk && srLongOk;
+    const isShort = macroBear && adxOk && sessionOk && crossesOk && slopeShortOk && triggerShort && rsiShortOk && strongShortOk && srShortOk;
 
     let bias = "RANGO";
     if (isLong) bias = "ALCISTA";
     else if (isShort) bias = "BAJISTA";
     else if (useMacro) bias = macroBull ? "ALCISTA" : "BAJISTA";
-    else bias = efNow >= esNow ? "ALCISTA" : "BAJISTA";
+    else bias = emaTrendBull ? "ALCISTA" : "BAJISTA";
 
-    const atrMult = Number(st.atr_sl_mult || 2.0);
-    const rrTarget = Number(st.min_rr || 2.5);
-    const riskDist = atr * atrMult;
-    const rewardDist = riskDist * rrTarget;
     const isDirLong = bias !== "BAJISTA";
+    const entry = (st.entry_type === "rsi_extreme_exit" && st.entry_order_type === "signal_bar_stop")
+      ? (isDirLong ? lastC.high : lastC.low)
+      : entryClose;
+
+    const rrTarget = Number(st.min_rr || 2.5);
+    const minSlPct = Number(st.min_sl_pct || 0.25);
+    let riskDist = 0, slOk = true;
+
+    if (st.sl_type === "signal_candle") {
+      const buf = Number(st.sl_buffer_pct ?? 0.05) / 100;
+      const rawSl = isDirLong ? lastC.low * (1 - buf) : lastC.high * (1 + buf);
+      riskDist = isDirLong ? (entry - rawSl) : (rawSl - entry);
+      const minDist = entry * (minSlPct / 100);
+      if (riskDist < minDist) riskDist = minDist;
+      slOk = true;
+    } else {
+      riskDist = atr * Number(st.atr_sl_mult || 2.0);
+      slOk = ((riskDist / entry) * 100) >= minSlPct;
+    }
+
+    const rewardDist = riskDist * rrTarget;
     const stopLoss = isDirLong ? entry - riskDist : entry + riskDist;
     const takeProfit = isDirLong ? entry + rewardDist : entry - rewardDist;
     const slPct = (riskDist / entry) * 100;
-    const slOk = slPct >= Number(st.min_sl_pct || 0.25);
 
     const signalTriggered = (isLong || isShort) && slOk;
 
-    // Puntuación de proximidad (0-100%)
     let prob = 0;
     if (signalTriggered) {
       prob = 100;
     } else {
-      if (useMacro) prob += 25;
-      else prob += 15;
-      if (adxOk) prob += 25;
-      if ((isDirLong && efNow > esNow) || (!isDirLong && efNow < esNow)) prob += 15;
-      if ((isDirLong && rsiLongOk) || (!isDirLong && rsiShortOk)) prob += 15;
-      if (triggerLong || triggerShort) prob += 15;
-      if (!adxOk) prob = Math.min(prob, 45);
+      if (!sessionOk || !crossesOk) {
+        prob = 15;
+      } else {
+        prob += useMacro ? 20 : 15;
+        if (adxOk) prob += 25;
+        if ((isDirLong && emaTrendBull) || (!isDirLong && emaTrendBear)) prob += 20;
+        if ((isDirLong && rsiLongOk) || (!isDirLong && rsiShortOk)) prob += 15;
+        if (triggerLong || triggerShort) prob += 15;
+        if (!adxOk) prob = Math.min(prob, 45);
+      }
     }
+
+    let filterBlock = "";
+    if (!sessionOk) filterBlock = "FUERA DE SESIÓN";
+    else if (!crossesOk) filterBlock = `RANGO (${emaCrosses} cruces EMA)`;
+    else if (!adxOk) filterBlock = `ADX(${adxP}) FUERA (${adx})`;
 
     return {
       id: st.id,
       name: st.name,
       origin: st.origin || "system",
       entryType: st.entry_type,
+      useMacro,
       high: st.high_tf,
       low: st.exec_tf,
       direction: bias,
       macroLabel,
+      adxPeriod: adxP,
+      rsiPeriod: rsiP,
       adx,
       adxOk,
       rsi,
       rsiOk: isDirLong ? rsiLongOk : rsiShortOk,
+      filterBlock,
       triggerText,
       signalTriggered,
       prob,
@@ -1036,9 +1379,9 @@
       slPct: slPct.toFixed(2),
       rr: rrTarget,
       emaFastSeries: emaFast,
-      emaSlowSeries: emaSlow,
+      emaSlowSeries: useSingleEma ? [] : emaSlow,
       emaFastPeriod: emaFastP,
-      emaSlowPeriod: emaSlowP,
+      emaSlowPeriod: useSingleEma ? null : emaSlowP,
       overlayBands,
       isBotStrategy: true
     };
@@ -1116,10 +1459,11 @@
     } else {
       enabledBotStrats.forEach(st => {
         const res = evaluateBotStrategy(st);
+        const tfLbl = st.use_macro_filter === false ? `${st.exec_tf.toUpperCase()} (Sin Macro)` : `${st.high_tf.toUpperCase()} → ${st.exec_tf.toUpperCase()}`;
         if (!res) {
           const loadingCard = document.createElement("div");
           loadingCard.className = "strat-card";
-          loadingCard.innerHTML = `<div class="strat-name">${escapeHtml(st.name)}</div><div class="strat-tfs" style="margin-top:6px;">Cargando velas ${st.high_tf.toUpperCase()} / ${st.exec_tf.toUpperCase()}...</div>`;
+          loadingCard.innerHTML = `<div class="strat-name">${escapeHtml(st.name)}</div><div class="strat-tfs" style="margin-top:6px;">Cargando velas ${tfLbl}...</div>`;
           botContainer.appendChild(loadingCard);
           return;
         }
@@ -1127,7 +1471,7 @@
         if (res.signalTriggered) playBeep();
 
         let badgeClass = "wait", badgeText = "ESPERAR GATILLO";
-        if (!res.adxOk) { badgeClass = "block"; badgeText = `ADX FUERA (${res.adx})`; }
+        if (res.filterBlock) { badgeClass = "block"; badgeText = res.filterBlock; }
         else if (res.signalTriggered && res.direction === "ALCISTA") { badgeClass = "buy"; badgeText = "🚀 INGRESAR COMPRA"; }
         else if (res.signalTriggered && res.direction === "BAJISTA") { badgeClass = "sell"; badgeText = "🚀 INGRESAR VENTA"; }
 
@@ -1135,6 +1479,7 @@
         const dirColor = res.direction === "ALCISTA" ? "var(--green)" : res.direction === "BAJISTA" ? "var(--red)" : "var(--muted)";
         const originPill = st.origin === "gemini"
           ? `<span class="pill ai">🤖 Gemini IA</span>`
+          : st.origin === "preset" ? `<span class="pill preset">⚡ Preset</span>`
           : st.origin === "manual" ? `<span class="pill man">✍️ Manual</span>` : `<span class="pill sys">🛡️ Base</span>`;
 
         const card = document.createElement("div");
@@ -1143,7 +1488,7 @@
           <div class="strat-head">
             <div>
               <div class="strat-name">${escapeHtml(st.name)} ${originPill}</div>
-              <div class="strat-tfs">${st.high_tf.toUpperCase()} → ${st.exec_tf.toUpperCase()} · ${escapeHtml(ENTRY_LABELS[st.entry_type] || st.entry_type)} · R:R 1:${st.min_rr}</div>
+              <div class="strat-tfs">${tfLbl} · ${escapeHtml(ENTRY_LABELS[st.entry_type] || st.entry_type)} · R:R 1:${st.min_rr}</div>
             </div>
             <div>
               <div class="prob-num" style="color:${barColor}">${res.prob}%</div>
@@ -1152,12 +1497,12 @@
           </div>
           <div class="bar-bg"><div class="bar-fill" style="width:${res.prob}%; background:${barColor};"></div></div>
           <div class="metrics">
-            <div class="m-box"><div class="m-lbl">Sesgo (${st.high_tf.toUpperCase()})</div><div class="m-val" style="color:${dirColor}">${res.direction}</div></div>
-            <div class="m-box"><div class="m-lbl">ADX / RSI</div><div class="m-val" style="color:${res.adxOk && res.rsiOk ? 'var(--green)' : 'var(--text)'}">${res.adx} · ${res.rsi}</div></div>
+            <div class="m-box"><div class="m-lbl">${res.useMacro ? `Sesgo (${st.high_tf.toUpperCase()})` : `Tendencia (${st.exec_tf.toUpperCase()})`}</div><div class="m-val" style="color:${dirColor}">${res.direction}</div></div>
+            <div class="m-box"><div class="m-lbl">ADX(${res.adxPeriod}) / RSI(${res.rsiPeriod})</div><div class="m-val" style="color:${res.adxOk && res.rsiOk ? 'var(--green)' : 'var(--text)'}">${res.adx} · ${res.rsi}</div></div>
             <div class="m-box"><div class="m-lbl">Gatillo (${st.exec_tf.toUpperCase()})</div><div class="m-val" style="color:${res.signalTriggered ? 'var(--green)' : 'var(--yellow)'}">${escapeHtml(res.triggerText)}</div></div>
           </div>
           <div class="strat-foot">
-            <span class="badge ${badgeClass}">${badgeText}</span>
+            <span class="badge ${badgeClass}">${escapeHtml(badgeText)}</span>
             <button class="link-btn" onclick="openChartFor('${escapeHtml(st.id)}')">Ver gráfico →</button>
           </div>
         `;
@@ -1217,7 +1562,7 @@
     const prevVal = sel.value;
     const opts = [];
     botStrategies.forEach(s => {
-      const tag = s.origin === "gemini" ? "🤖" : s.origin === "manual" ? "✍️" : "🛡️";
+      const tag = s.origin === "gemini" ? "🤖" : s.origin === "preset" ? "⚡" : s.origin === "manual" ? "✍️" : "🛡️";
       const stFlag = s.enabled ? "" : " (Pausada)";
       opts.push(`<option value="${escapeHtml(s.id)}">${tag} ${escapeHtml(s.name)} (${s.exec_tf.toUpperCase()})${stFlag}</option>`);
     });
@@ -1432,13 +1777,19 @@
     } catch (_) {}
   }
 
-  function buildStrategyEditorHTML(st, prefix) {
+  function buildStrategyEditorHTML(rawSt, prefix) {
+    const st = withStrategyDefaults(rawSt);
     const tfOptions = (selected) => ALLOWED_TFS.map(tf =>
       `<option value="${tf}" ${tf === selected ? "selected" : ""}>${tf.toUpperCase()}</option>`
     ).join("");
     const typeOptions = Object.entries(ENTRY_LABELS).map(([k, lbl]) =>
       `<option value="${k}" ${k === st.entry_type ? "selected" : ""}>${escapeHtml(lbl)}</option>`
     ).join("");
+
+    const lonArg = getArgSessionWindowText("london");
+    const nyArg = getArgSessionWindowText("new_york");
+    const asiaArg = getArgSessionWindowText("asia");
+    const sessSet = new Set(st.sessions || []);
 
     return `
       <div class="editor-grid" data-editor-prefix="${prefix}">
@@ -1450,10 +1801,7 @@
           <label>Tipo de gatillo</label>
           <select id="${prefix}_entry_type">${typeOptions}</select>
         </div>
-        <div class="efield">
-          <label>Temporalidad Mayor</label>
-          <select id="${prefix}_high_tf">${tfOptions(st.high_tf)}</select>
-        </div>
+
         <div class="efield">
           <label>Temporalidad Ejecución</label>
           <select id="${prefix}_exec_tf">${tfOptions(st.exec_tf)}</select>
@@ -1462,83 +1810,214 @@
           <label>Filtro Macro EMA</label>
           <select id="${prefix}_use_macro_filter">
             <option value="true" ${st.use_macro_filter !== false ? "selected" : ""}>Activado</option>
-            <option value="false" ${st.use_macro_filter === false ? "selected" : ""}>Desactivado (Libre)</option>
+            <option value="false" ${st.use_macro_filter === false ? "selected" : ""}>Desactivado (No usa mayor)</option>
           </select>
         </div>
         <div class="efield">
-          <label>EMA Macro</label>
-          <input type="number" id="${prefix}_macro_ema" value="${st.macro_ema}" min="10" max="200" />
+          <label>Temporalidad Mayor</label>
+          <select id="${prefix}_high_tf" ${st.use_macro_filter === false ? "disabled" : ""}>${tfOptions(st.high_tf)}</select>
         </div>
         <div class="efield">
-          <label>EMA Rápida</label>
-          <input type="number" id="${prefix}_ema_fast" value="${st.ema_fast}" min="5" max="80" />
+          <label>EMA Macro</label>
+          <input type="number" id="${prefix}_macro_ema" value="${st.macro_ema}" min="10" max="200" ${st.use_macro_filter === false ? "disabled" : ""} />
+        </div>
+
+        <div class="editor-sec">📈 EMAs de Tendencia y Anti-Rango</div>
+        <div class="efield">
+          <label>Usar una sola EMA</label>
+          <select id="${prefix}_use_single_ema">
+            <option value="false" ${!st.use_single_ema ? "selected" : ""}>Desactivado (Rápida/Lenta)</option>
+            <option value="true" ${st.use_single_ema ? "selected" : ""}>Activado (Solo EMA Rápida)</option>
+          </select>
+        </div>
+        <div class="efield">
+          <label>EMA Rápida / Tendencia</label>
+          <input type="number" id="${prefix}_ema_fast" value="${st.ema_fast}" min="3" max="200" />
         </div>
         <div class="efield">
           <label>EMA Lenta</label>
-          <input type="number" id="${prefix}_ema_slow" value="${st.ema_slow}" min="10" max="200" />
+          <input type="number" id="${prefix}_ema_slow" value="${st.ema_slow}" min="10" max="200" ${st.use_single_ema ? "disabled" : ""} />
         </div>
         <div class="efield">
-          <label>Donchian (velas)</label>
-          <input type="number" id="${prefix}_donchian_period" value="${st.donchian_period}" min="5" max="60" />
-        </div>
-        <div class="efield">
-          <label>Bollinger Período / σ</label>
+          <label>Pendiente Mín EMA % / Velas N</label>
           <div style="display:flex; gap:4px;">
-            <input type="number" id="${prefix}_bb_period" value="${st.bb_period}" min="10" max="50" />
-            <input type="number" id="${prefix}_bb_std" value="${st.bb_std}" step="0.1" min="1.2" max="3.5" />
+            <input type="number" id="${prefix}_ema_min_slope_pct" value="${st.ema_min_slope_pct}" step="0.01" min="0" max="5" title="0 = sin filtro" />
+            <input type="number" id="${prefix}_ema_slope_lookback" value="${st.ema_slope_lookback}" min="1" max="50" title="Velas atrás (N)" />
           </div>
         </div>
         <div class="efield">
-          <label>Fibo Mín / Máx (%)</label>
+          <label>Filtro Cruces de EMA</label>
+          <select id="${prefix}_use_ema_cross_filter">
+            <option value="false" ${!st.use_ema_cross_filter ? "selected" : ""}>Desactivado</option>
+            <option value="true" ${st.use_ema_cross_filter ? "selected" : ""}>Activado (Anti-Rango)</option>
+          </select>
+        </div>
+        <div class="efield">
+          <label>Cruces EMA: Velas N / Máx M</label>
           <div style="display:flex; gap:4px;">
-            <input type="number" id="${prefix}_fibo_min" value="${st.fibo_min}" step="0.1" min="20" max="55" />
-            <input type="number" id="${prefix}_fibo_max" value="${st.fibo_max}" step="0.1" min="45" max="78.6" />
+            <input type="number" id="${prefix}_ema_cross_lookback" value="${st.ema_cross_lookback}" min="5" max="100" />
+            <input type="number" id="${prefix}_ema_cross_max" value="${st.ema_cross_max}" min="0" max="20" />
           </div>
+        </div>
+
+        <div class="editor-sec">🎯 Indicadores RSI, ADX y Gatillo Extremo</div>
+        <div class="efield">
+          <label>RSI Período</label>
+          <input type="number" id="${prefix}_rsi_period" value="${st.rsi_period}" min="2" max="50" />
+        </div>
+        <div class="efield">
+          <label>RSI Sobreventa / Sobrecompra</label>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="${prefix}_rsi_oversold" value="${st.rsi_oversold}" step="1" min="1" max="49" />
+            <input type="number" id="${prefix}_rsi_overbought" value="${st.rsi_overbought}" step="1" min="51" max="99" />
+          </div>
+        </div>
+        <div class="efield">
+          <label>Orden de Entrada (Zona Extrema)</label>
+          <select id="${prefix}_entry_order_type">
+            <option value="market" ${st.entry_order_type !== "signal_bar_stop" ? "selected" : ""}>A Mercado (cierre vela)</option>
+            <option value="signal_bar_stop" ${st.entry_order_type === "signal_bar_stop" ? "selected" : ""}>Stop en extremo vela señal</option>
+          </select>
+        </div>
+        <div class="efield">
+          <label>ADX Período</label>
+          <input type="number" id="${prefix}_adx_period" value="${st.adx_period}" min="2" max="50" />
         </div>
         <div class="efield">
           <label>ADX Mínimo / Máximo</label>
           <div style="display:flex; gap:4px;">
-            <input type="number" id="${prefix}_adx_min" value="${st.adx_min}" step="1" min="0" max="45" />
+            <input type="number" id="${prefix}_adx_min" value="${st.adx_min}" step="1" min="0" max="60" />
             <input type="number" id="${prefix}_adx_max" value="${st.adx_max}" step="1" min="15" max="100" />
           </div>
         </div>
         <div class="efield">
           <label>RSI Compra (Mín / Máx)</label>
           <div style="display:flex; gap:4px;">
-            <input type="number" id="${prefix}_rsi_long_min" value="${st.rsi_long_min}" step="1" min="5" max="75" />
-            <input type="number" id="${prefix}_rsi_long_max" value="${st.rsi_long_max}" step="1" min="25" max="90" />
+            <input type="number" id="${prefix}_rsi_long_min" value="${st.rsi_long_min}" step="1" min="5" max="75" ${st.entry_type === "rsi_extreme_exit" ? "disabled" : ""} />
+            <input type="number" id="${prefix}_rsi_long_max" value="${st.rsi_long_max}" step="1" min="25" max="90" ${st.entry_type === "rsi_extreme_exit" ? "disabled" : ""} />
           </div>
         </div>
         <div class="efield">
           <label>RSI Venta (Mín / Máx)</label>
           <div style="display:flex; gap:4px;">
-            <input type="number" id="${prefix}_rsi_short_min" value="${st.rsi_short_min}" step="1" min="10" max="75" />
-            <input type="number" id="${prefix}_rsi_short_max" value="${st.rsi_short_max}" step="1" min="25" max="95" />
+            <input type="number" id="${prefix}_rsi_short_min" value="${st.rsi_short_min}" step="1" min="10" max="75" ${st.entry_type === "rsi_extreme_exit" ? "disabled" : ""} />
+            <input type="number" id="${prefix}_rsi_short_max" value="${st.rsi_short_max}" step="1" min="25" max="95" ${st.entry_type === "rsi_extreme_exit" ? "disabled" : ""} />
           </div>
         </div>
+
+        <div class="editor-sec">🧱 Filtros de Vela, Estructura y S/R</div>
         <div class="efield">
-          <label>SL Multiplicador ATR</label>
-          <input type="number" id="${prefix}_atr_sl_mult" value="${st.atr_sl_mult}" step="0.1" min="0.8" max="4.5" />
+          <label>Exigir Vela Fuerte</label>
+          <select id="${prefix}_require_strong_candle">
+            <option value="false" ${!st.require_strong_candle ? "selected" : ""}>Desactivado</option>
+            <option value="true" ${st.require_strong_candle ? "selected" : ""}>Activado</option>
+          </select>
         </div>
         <div class="efield">
-          <label>Ratio R:R Objetivo</label>
-          <input type="number" id="${prefix}_min_rr" value="${st.min_rr}" step="0.1" min="1.1" max="5.0" />
+          <label>Cuerpo Mínimo Vela (%)</label>
+          <input type="number" id="${prefix}_min_body_pct" value="${st.min_body_pct}" step="1" min="10" max="95" />
         </div>
         <div class="efield">
           <label>Tolerancia Pullback %</label>
           <input type="number" id="${prefix}_pullback_tolerance_pct" value="${st.pullback_tolerance_pct}" step="0.1" min="0.1" max="3.0" />
         </div>
+
+        <div class="efield">
+          <label>Donchian (ON/OFF y Velas)</label>
+          <div style="display:flex; gap:4px;">
+            <select id="${prefix}_use_donchian">
+              <option value="true" ${st.use_donchian !== false ? "selected" : ""}>ON</option>
+              <option value="false" ${st.use_donchian === false ? "selected" : ""}>OFF</option>
+            </select>
+            <input type="number" id="${prefix}_donchian_period" value="${st.donchian_period}" min="5" max="60" />
+          </div>
+        </div>
+        <div class="efield">
+          <label>Bollinger (ON/OFF, P, σ)</label>
+          <div style="display:flex; gap:4px;">
+            <select id="${prefix}_use_bollinger">
+              <option value="true" ${st.use_bollinger !== false ? "selected" : ""}>ON</option>
+              <option value="false" ${st.use_bollinger === false ? "selected" : ""}>OFF</option>
+            </select>
+            <input type="number" id="${prefix}_bb_period" value="${st.bb_period}" min="10" max="50" />
+            <input type="number" id="${prefix}_bb_std" value="${st.bb_std}" step="0.1" min="1.2" max="3.5" />
+          </div>
+        </div>
+        <div class="efield">
+          <label>Fibonacci (ON/OFF, Mín/Máx)</label>
+          <div style="display:flex; gap:4px;">
+            <select id="${prefix}_use_fibo">
+              <option value="true" ${st.use_fibo !== false ? "selected" : ""}>ON</option>
+              <option value="false" ${st.use_fibo === false ? "selected" : ""}>OFF</option>
+            </select>
+            <input type="number" id="${prefix}_fibo_min" value="${st.fibo_min}" step="0.1" min="20" max="55" />
+            <input type="number" id="${prefix}_fibo_max" value="${st.fibo_max}" step="0.1" min="45" max="78.6" />
+          </div>
+        </div>
+
+        <div class="efield">
+          <label>Cercanía Soporte/Resistencia</label>
+          <select id="${prefix}_use_sr_filter">
+            <option value="false" ${!st.use_sr_filter ? "selected" : ""}>Desactivado</option>
+            <option value="true" ${st.use_sr_filter ? "selected" : ""}>Activado</option>
+          </select>
+        </div>
+        <div class="efield">
+          <label>S/R Velas N / Distancia Máx %</label>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="${prefix}_sr_lookback" value="${st.sr_lookback}" min="10" max="200" />
+            <input type="number" id="${prefix}_sr_tolerance_pct" value="${st.sr_tolerance_pct}" step="0.05" min="0.05" max="5.0" />
+          </div>
+        </div>
+
+        <div class="editor-sec">🕒 Filtro de Sesión Horaria (Hora Argentina)</div>
+        <div class="efield">
+          <label>Filtro de Sesión</label>
+          <select id="${prefix}_use_session_filter">
+            <option value="false" ${!st.use_session_filter ? "selected" : ""}>Desactivado (24/7)</option>
+            <option value="true" ${st.use_session_filter ? "selected" : ""}>Activado</option>
+          </select>
+        </div>
+        <div class="efield span-2">
+          <label>Sesiones Activas (DST automático Londres / NY)</label>
+          <div class="session-checks">
+            <label class="sess-chk"><input type="checkbox" id="${prefix}_sess_london" ${sessSet.has("london") ? "checked" : ""} /> Londres <small>(${lonArg})</small></label>
+            <label class="sess-chk"><input type="checkbox" id="${prefix}_sess_new_york" ${sessSet.has("new_york") ? "checked" : ""} /> Nueva York <small>(${nyArg})</small></label>
+            <label class="sess-chk"><input type="checkbox" id="${prefix}_sess_asia" ${sessSet.has("asia") ? "checked" : ""} /> Asia <small>(${asiaArg})</small></label>
+          </div>
+        </div>
+
+        <div class="editor-sec">🛡️ Stop Loss, Take Profit y Riesgo</div>
+        <div class="efield">
+          <label>Tipo de Stop Loss</label>
+          <select id="${prefix}_sl_type">
+            <option value="atr" ${st.sl_type !== "signal_candle" ? "selected" : ""}>ATR (Dinámico)</option>
+            <option value="signal_candle" ${st.sl_type === "signal_candle" ? "selected" : ""}>Vela de señal</option>
+          </select>
+        </div>
+        <div class="efield">
+          <label>SL Multiplicador ATR</label>
+          <input type="number" id="${prefix}_atr_sl_mult" value="${st.atr_sl_mult}" step="0.1" min="0.8" max="4.5" ${st.sl_type === "signal_candle" ? "disabled" : ""} />
+        </div>
+        <div class="efield">
+          <label>Buffer SL Vela (%)</label>
+          <input type="number" id="${prefix}_sl_buffer_pct" value="${st.sl_buffer_pct}" step="0.01" min="0" max="2.0" ${st.sl_type !== "signal_candle" ? "disabled" : ""} />
+        </div>
+        <div class="efield">
+          <label>SL Mínimo (%)</label>
+          <input type="number" id="${prefix}_min_sl_pct" value="${st.min_sl_pct}" step="0.05" min="0.05" max="3.0" />
+        </div>
+        <div class="efield">
+          <label>Ratio R:R Objetivo</label>
+          <input type="number" id="${prefix}_min_rr" value="${st.min_rr}" step="0.1" min="1.0" max="6.0" />
+        </div>
         <div class="efield">
           <label>Cooldown (minutos)</label>
-          <input type="number" id="${prefix}_cooldown_minutes" value="${st.cooldown_minutes}" step="5" min="10" max="1440" />
+          <input type="number" id="${prefix}_cooldown_minutes" value="${st.cooldown_minutes}" step="5" min="5" max="1440" />
         </div>
         <div class="efield">
           <label>Riesgo por Trade (USD)</label>
           <input type="number" id="${prefix}_risk_usd" value="${st.risk_usd}" step="1" min="1" max="1000" />
-        </div>
-        <div class="efield">
-          <label>SL Mínimo (%)</label>
-          <input type="number" id="${prefix}_min_sl_pct" value="${st.min_sl_pct}" step="0.05" min="0.1" max="2.5" />
         </div>
         <div class="efield span-2 span-full">
           <label>Descripción</label>
@@ -1548,9 +2027,39 @@
     `;
   }
 
+  function wireStrategyEditorUX(prefix) {
+    const syncDisabled = () => {
+      const macroOff = document.getElementById(`${prefix}_use_macro_filter`)?.value === "false";
+      const singleEma = document.getElementById(`${prefix}_use_single_ema`)?.value === "true";
+      const isExtreme = document.getElementById(`${prefix}_entry_type`)?.value === "rsi_extreme_exit";
+      const isCandleSl = document.getElementById(`${prefix}_sl_type`)?.value === "signal_candle";
+
+      const setDis = (id, dis) => { const el = document.getElementById(`${prefix}_${id}`); if (el) el.disabled = dis; };
+      setDis("high_tf", macroOff);
+      setDis("macro_ema", macroOff);
+      setDis("ema_slow", singleEma);
+      setDis("rsi_long_min", isExtreme);
+      setDis("rsi_long_max", isExtreme);
+      setDis("rsi_short_min", isExtreme);
+      setDis("rsi_short_max", isExtreme);
+      setDis("atr_sl_mult", isCandleSl);
+      setDis("sl_buffer_pct", !isCandleSl);
+    };
+    ["use_macro_filter", "use_single_ema", "entry_type", "sl_type"].forEach(id => {
+      document.getElementById(`${prefix}_${id}`)?.addEventListener("change", syncDisabled);
+    });
+    syncDisabled();
+  }
+
   function readStrategyFromEditor(baseObj, prefix) {
     const val = (k) => document.getElementById(`${prefix}_${k}`)?.value;
-    return Object.assign({}, baseObj, {
+    const chk = (k) => Boolean(document.getElementById(`${prefix}_${k}`)?.checked);
+    const sessions = [];
+    if (chk("sess_london")) sessions.push("london");
+    if (chk("sess_new_york")) sessions.push("new_york");
+    if (chk("sess_asia")) sessions.push("asia");
+
+    return Object.assign({}, withStrategyDefaults(baseObj), {
       name: (val("name") || baseObj.name || "ESTRATEGIA").trim().toUpperCase(),
       description: (val("description") || baseObj.description || "").trim(),
       entry_type: val("entry_type") || baseObj.entry_type,
@@ -1558,23 +2067,46 @@
       exec_tf: val("exec_tf") || baseObj.exec_tf,
       use_macro_filter: val("use_macro_filter") === "true",
       macro_ema: Number(val("macro_ema")),
+      use_single_ema: val("use_single_ema") === "true",
       ema_fast: Number(val("ema_fast")),
       ema_slow: Number(val("ema_slow")),
+      ema_min_slope_pct: Number(val("ema_min_slope_pct")),
+      ema_slope_lookback: Number(val("ema_slope_lookback")),
+      use_donchian: val("use_donchian") === "true",
       donchian_period: Number(val("donchian_period")),
+      use_bollinger: val("use_bollinger") === "true",
       bb_period: Number(val("bb_period")),
       bb_std: Number(val("bb_std")),
+      use_fibo: val("use_fibo") === "true",
       fibo_min: Number(val("fibo_min")),
       fibo_max: Number(val("fibo_max")),
       pullback_tolerance_pct: Number(val("pullback_tolerance_pct")),
+      adx_period: Number(val("adx_period")),
       adx_min: Number(val("adx_min")),
       adx_max: Number(val("adx_max")),
+      rsi_period: Number(val("rsi_period")),
+      rsi_oversold: Number(val("rsi_oversold")),
+      rsi_overbought: Number(val("rsi_overbought")),
+      entry_order_type: val("entry_order_type") || "market",
       rsi_long_min: Number(val("rsi_long_min")),
       rsi_long_max: Number(val("rsi_long_max")),
       rsi_short_min: Number(val("rsi_short_min")),
       rsi_short_max: Number(val("rsi_short_max")),
+      sl_type: val("sl_type") || "atr",
       atr_sl_mult: Number(val("atr_sl_mult")),
+      sl_buffer_pct: Number(val("sl_buffer_pct")),
       min_rr: Number(val("min_rr")),
       min_sl_pct: Number(val("min_sl_pct")),
+      require_strong_candle: val("require_strong_candle") === "true",
+      min_body_pct: Number(val("min_body_pct")),
+      use_ema_cross_filter: val("use_ema_cross_filter") === "true",
+      ema_cross_lookback: Number(val("ema_cross_lookback")),
+      ema_cross_max: Number(val("ema_cross_max")),
+      use_session_filter: val("use_session_filter") === "true",
+      sessions,
+      use_sr_filter: val("use_sr_filter") === "true",
+      sr_lookback: Number(val("sr_lookback")),
+      sr_tolerance_pct: Number(val("sr_tolerance_pct")),
       cooldown_minutes: Number(val("cooldown_minutes")),
       risk_usd: Number(val("risk_usd"))
     });
@@ -1588,17 +2120,20 @@
       return;
     }
 
-    const st = currentDraft;
+    const st = withStrategyDefaults(currentDraft);
+    const tfLbl = st.use_macro_filter === false ? `${st.exec_tf.toUpperCase()} (Sin Macro)` : `${st.high_tf.toUpperCase()} → ${st.exec_tf.toUpperCase()}`;
+    const slLbl = st.sl_type === "signal_candle" ? `Vela (+${st.sl_buffer_pct}%)` : `${st.atr_sl_mult}×ATR`;
+    const emaLbl = st.use_single_ema ? `EMA ${st.ema_fast} (Única)` : `${st.ema_fast}/${st.ema_slow}`;
     const liveEval = evaluateBotStrategy(st);
     const liveHtml = liveEval
       ? `<div class="metrics" style="margin-top:10px;">
            <div class="m-box"><div class="m-lbl">Prueba en ${escapeHtml(currentSymbol)}</div><div class="m-val">${liveEval.direction} (${liveEval.prob}%)</div></div>
-           <div class="m-box"><div class="m-lbl">ADX / RSI ahora</div><div class="m-val">${liveEval.adx} · ${liveEval.rsi}</div></div>
+           <div class="m-box"><div class="m-lbl">ADX(${liveEval.adxPeriod}) / RSI(${liveEval.rsiPeriod})</div><div class="m-val">${liveEval.adx} · ${liveEval.rsi}</div></div>
            <div class="m-box"><div class="m-lbl">SL Est. / R:R</div><div class="m-val">-${liveEval.slPct}% · 1:${liveEval.rr}</div></div>
          </div>`
-      : `<div style="font-size:11px; color:var(--muted); margin-top:8px;">Cargando velas ${st.high_tf.toUpperCase()}/${st.exec_tf.toUpperCase()} para vista previa en ${escapeHtml(currentSymbol)}...</div>`;
+      : `<div style="font-size:11px; color:var(--muted); margin-top:8px;">Cargando velas ${tfLbl} para vista previa en ${escapeHtml(currentSymbol)}...</div>`;
 
-    const prosHtml = (st.pros || []).map(p => `<li>${escapeHtml(p)}</li>`).join("") || "<li>Estrategia estructurada con gestión ATR</li>";
+    const prosHtml = (st.pros || []).map(p => `<li>${escapeHtml(p)}</li>`).join("") || "<li>Estrategia estructurada con gestión de riesgo</li>";
     const consHtml = (st.cons || []).map(c => `<li>${escapeHtml(c)}</li>`).join("") || "<li>Monitorear rendimiento inicial en bitácora</li>";
 
     box.style.display = "block";
@@ -1612,7 +2147,7 @@
               <span class="pill type">${escapeHtml(ENTRY_LABELS[st.entry_type] || st.entry_type)}</span>
             </div>
             <div class="strat-tfs">
-              ${st.high_tf.toUpperCase()} → ${st.exec_tf.toUpperCase()} ·
+              ${tfLbl} ·
               ${draftMeta.history_trades_analyzed > 0 ? `Basada en ${draftMeta.history_trades_analyzed} operaciones previas` : "Diseño cuantitativo nuevo"} ·
               <b>Aún NO activada</b>
             </div>
@@ -1631,11 +2166,11 @@
         ${st.ideal_market ? `<div style="font-size:11px; color:var(--muted); margin-bottom:8px;">🎯 <b>Mercado ideal:</b> ${escapeHtml(st.ideal_market)}</div>` : ""}
 
         <div class="specs-row">
-          <span class="spec-chip"><b>TF:</b>${st.high_tf.toUpperCase()}→${st.exec_tf.toUpperCase()}</span>
-          <span class="spec-chip"><b>EMAs:</b>${st.ema_fast}/${st.ema_slow}</span>
-          <span class="spec-chip"><b>ADX:</b>${st.adx_min}-${st.adx_max}</span>
-          <span class="spec-chip"><b>RSI L:</b>${st.rsi_long_min}-${st.rsi_long_max}</span>
-          <span class="spec-chip"><b>SL:</b>${st.atr_sl_mult}×ATR</span>
+          <span class="spec-chip"><b>TF:</b>${tfLbl}</span>
+          <span class="spec-chip"><b>EMA:</b>${emaLbl}</span>
+          <span class="spec-chip"><b>ADX(${st.adx_period}):</b>${st.adx_min}-${st.adx_max}</span>
+          <span class="spec-chip"><b>RSI(${st.rsi_period}):</b>${st.entry_type === "rsi_extreme_exit" ? `${st.rsi_oversold}/${st.rsi_overbought}` : `${st.rsi_long_min}-${st.rsi_long_max}`}</span>
+          <span class="spec-chip"><b>SL:</b>${slLbl}</span>
           <span class="spec-chip"><b>R:R:</b>1:${st.min_rr}</span>
           <span class="spec-chip"><b>Cooldown:</b>${st.cooldown_minutes}m</span>
           <span class="spec-chip"><b>Riesgo:</b>$${st.risk_usd}</span>
@@ -1660,6 +2195,7 @@
       </div>
     `;
 
+    wireStrategyEditorUX("draft");
     document.getElementById("toggleDraftEditorBtn").addEventListener("click", () => {
       if (draftEditExpanded) {
         currentDraft = readStrategyFromEditor(currentDraft, "draft");
@@ -1688,17 +2224,26 @@
       return;
     }
 
-    list.innerHTML = botStrategies.map(st => {
+    list.innerHTML = botStrategies.map(rawSt => {
+      const st = withStrategyDefaults(rawSt);
       const originPill = st.origin === "gemini"
         ? `<span class="pill ai">🤖 Gemini IA</span>`
+        : st.origin === "preset" ? `<span class="pill preset">⚡ Preset</span>`
         : st.origin === "manual" ? `<span class="pill man">✍️ Manual</span>` : `<span class="pill sys">🛡️ Sistema</span>`;
       const statePill = st.enabled ? `<span class="pill on">ACTIVA</span>` : `<span class="pill off">PAUSADA</span>`;
+      const tfLbl = st.use_macro_filter === false ? `${st.exec_tf.toUpperCase()} (Sin Macro)` : `${st.high_tf.toUpperCase()} → ${st.exec_tf.toUpperCase()}`;
+      const emaLbl = st.use_single_ema ? `EMA ${st.ema_fast}` : `${st.ema_fast}/${st.ema_slow}`;
+      const slLbl = st.sl_type === "signal_candle" ? `Vela (+${st.sl_buffer_pct}%)` : `${st.atr_sl_mult}×ATR`;
+      const sessNames = { london: "LON", new_york: "NY", asia: "ASIA" };
+      const sessChip = st.use_session_filter
+        ? `<span class="spec-chip"><b>Sesión:</b>${(st.sessions || []).map(s => sessNames[s] || s).join("+") || "Ninguna"}</span>`
+        : "";
       return `
         <div class="strat-card ${st.enabled ? "" : "inactive-card"}">
           <div class="strat-head">
             <div>
               <div class="strat-name">${escapeHtml(st.name)} ${originPill} ${statePill}</div>
-              <div class="strat-tfs">${st.high_tf.toUpperCase()} → ${st.exec_tf.toUpperCase()} · ${escapeHtml(ENTRY_LABELS[st.entry_type] || st.entry_type)}</div>
+              <div class="strat-tfs">${tfLbl} · ${escapeHtml(ENTRY_LABELS[st.entry_type] || st.entry_type)}</div>
             </div>
             <label class="switch" title="Activar o desactivar en el bot 24/7">
               <input type="checkbox" ${st.enabled ? "checked" : ""} onchange="toggleBotStrategy('${escapeHtml(st.id)}', this.checked)" />
@@ -1707,11 +2252,13 @@
           </div>
           <div style="font-size:12px; color:var(--muted); line-height:1.4;">${escapeHtml(st.description || "")}</div>
           <div class="specs-row">
-            <span class="spec-chip"><b>EMAs:</b>${st.ema_fast}/${st.ema_slow}</span>
-            <span class="spec-chip"><b>ADX:</b>≥${st.adx_min}</span>
-            <span class="spec-chip"><b>SL:</b>${st.atr_sl_mult}×ATR</span>
+            <span class="spec-chip"><b>EMA:</b>${emaLbl}</span>
+            <span class="spec-chip"><b>RSI(${st.rsi_period}):</b>${st.entry_type === "rsi_extreme_exit" ? `${st.rsi_oversold}/${st.rsi_overbought}` : `${st.rsi_long_min}-${st.rsi_long_max}`}</span>
+            <span class="spec-chip"><b>ADX(${st.adx_period}):</b>≥${st.adx_min}</span>
+            <span class="spec-chip"><b>SL:</b>${slLbl}</span>
             <span class="spec-chip"><b>R:R:</b>1:${st.min_rr}</span>
             <span class="spec-chip"><b>Cool:</b>${st.cooldown_minutes}m</span>
+            ${sessChip}
             <span class="spec-chip"><b>Riesgo:</b>$${st.risk_usd}</span>
           </div>
           <div class="strat-foot" style="margin-top:8px;">
@@ -1913,10 +2460,40 @@
     }
   }
 
+  async function loadRuizPreset() {
+    try {
+      const resp = await fetch(`${RENDER_BOT_URL}/api/strategies/load-preset`, {
+        method: "POST",
+        headers: botHeaders(),
+        body: JSON.stringify({})
+      });
+      const data = await resp.json();
+      if (resp.status === 401) {
+        pinRequiredByServer = true;
+        updatePinButtonUI();
+        document.getElementById("pinBar").classList.add("open");
+        showAiFeedback("🔒 Ingresá tu PIN de administrador para cargar el preset.", "err");
+        return;
+      }
+      if (!resp.ok || !data.ok) {
+        showAiFeedback(`❌ ${data.error || "Error cargando preset."}`, "err");
+        return;
+      }
+      botStrategies = data.strategies.map(withStrategyDefaults);
+      saveCachedStrategies(botStrategies);
+      showStorageWarning(data.storage_warning || "");
+      showAiFeedback("⚡ Preset \"SCALPING 5M RUIZ\" cargado como INACTIVA. Podés revisarlo o activarlo cuando quieras.", "ok");
+      renderSavedStrategies();
+      await syncMarket();
+    } catch (err) {
+      showAiFeedback(`❌ Error conectando con Render: ${err.message}`, "err");
+    }
+  }
+
   function openStrategyEditor(stratId) {
     const existing = stratId ? botStrategies.find(s => s.id === stratId) : null;
     editingStrategyId = existing ? existing.id : null;
-    const baseObj = existing || Object.assign({}, DEFAULT_SWING_STRATEGY, {
+    const baseObj = existing ? withStrategyDefaults(existing) : withStrategyDefaults({
       id: "",
       name: "MI ESTRATEGIA 1H",
       description: "Estrategia personalizada",
@@ -1931,6 +2508,7 @@
       ? `⚙️ Configurar: ${existing.name}`
       : "✍️ Nueva Estrategia Manual";
     document.getElementById("editorFormMount").innerHTML = buildStrategyEditorHTML(baseObj, "modal");
+    wireStrategyEditorUX("modal");
     document.getElementById("editorModal").classList.add("open");
   }
 
@@ -2063,11 +2641,11 @@
   async function syncMarket() {
     const needed = new Set(["1w", "1d", "4h", "1h", "5m", "1m"]);
     botStrategies.forEach(s => {
-      if (s.high_tf) needed.add(s.high_tf);
+      if (s.use_macro_filter !== false && s.high_tf) needed.add(s.high_tf);
       if (s.exec_tf) needed.add(s.exec_tf);
     });
     if (currentDraft) {
-      if (currentDraft.high_tf) needed.add(currentDraft.high_tf);
+      if (currentDraft.use_macro_filter !== false && currentDraft.high_tf) needed.add(currentDraft.high_tf);
       if (currentDraft.exec_tf) needed.add(currentDraft.exec_tf);
     }
 
@@ -2148,6 +2726,7 @@
   });
 
   document.getElementById("generateStrategyBtn").addEventListener("click", requestGeminiStrategy);
+  document.getElementById("loadRuizPresetBtn").addEventListener("click", loadRuizPreset);
   document.getElementById("createManualBtn").addEventListener("click", () => openStrategyEditor(null));
   document.getElementById("closeEditorModalBtn").addEventListener("click", closeStrategyEditor);
   document.getElementById("modalSaveActiveBtn").addEventListener("click", () => saveModalEditor(true));
